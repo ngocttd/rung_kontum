@@ -9,4 +9,9 @@ function inScope(scope, code) { const l = list(scope && scope.scope !== undefine
 function filter(user, items, pick) { const l = communesOf(user); return l ? items.filter((x) => { const c = pick(x); return !c || l.includes(String(c)); }) : items; }
 function label(user, names = {}) { const l = communesOf(user); return l ? l.map((c) => names[c] || c).join(', ') : 'Toàn vùng'; }
 const normalize = (v) => { const l = [...new Set((Array.isArray(v) ? v : list(v)).map((s) => String(s).trim()).filter((s) => /^[\w-]{1,20}$/.test(s)))]; return l.length ? l.join(',') : null; };
-module.exports = { list, communesOf, inScope, filter, label, normalize };
+// Lọc vùng biến động theo bộ lọc trang Cảnh báo: st = trạng thái xác minh, ky = kỳ phân tích (chuỗi window), cb = '1' đã công bố | '0' chưa công bố
+function candidateFilter(q) {
+  const st = String((q && q.st) || ''); const ky = String((q && q.ky) || ''); const cb = String((q && q.cb) || '');
+  return (c) => (!st || c.status === st) && (!ky || c.window === ky) && (!cb || Boolean(c.published) === (cb === '1'));
+}
+module.exports = { candidateFilter, list, communesOf, inScope, filter, label, normalize };

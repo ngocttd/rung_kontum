@@ -2,7 +2,12 @@
 <% const hsB = { new: 'b-red', assigned: 'b-orange', verifying: 'b-orange', confirmed: 'b-purple', rejected: 'b-gray', handling: 'b-red', closed: 'b-green' };
    const cB = { unverified: 'b-red', verifying: 'b-orange', confirmed: 'b-purple', rejected: 'b-gray', seasonal: 'b-yellow' };
    const canVerify = can('alerts.verify'), canApprove = can('alerts.approve');
-   let cands = candidates; if (filter.st) cands = cands.filter(c => c.status === filter.st);
+   let cands = candidates.filter(candidateFilter(filter));
+   // các kỳ có trong dữ liệu (mới nhất trước), kèm số vùng và tình trạng công bố – lấy từ kết quả phân tích, không ghi cứng
+   const kyMap = new Map(); candidates.forEach(c => { const k = kyMap.get(c.window) || { n: 0, pub: 0, code: c.run_code || null }; k.n += 1; if (c.published) k.pub += 1; kyMap.set(c.window, k); });
+   const kyList = [...kyMap.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+   const kyName = (w) => { const m = w.match(/^(\d{4})-(\d{2})\.\.(\d{2})(.*)$/); return m ? `${m[2]}–${m[3]}/${m[1]}${m[4]}` : w; };
+   const nPub = candidates.filter(c => c.published).length;
    const nManual = hotspots.filter(h => h.manual).length;
    let hsList = hotspots; if (filter.nguon === 'tay') hsList = hotspots.filter(h => h.manual); if (filter.nguon === 'firms') hsList = hotspots.filter(h => !h.manual);
    const canManual = can('alerts.manual'); %>
@@ -78,10 +83,20 @@
 
 <% if (tab === 'bien-dong') { %>
 <section class="card"><div class="card-h"><h2><%- ic('exclamation-triangle-fill') %> Xác minh biến động rừng nghi vấn</h2>
-  <form class="inline-form" style="margin-left:auto"><input type="hidden" name="tab" value="bien-dong"><select class="input" name="st" onchange="this.form.submit()"><option value="">Mọi trạng thái</option><% Object.entries(CS).forEach(([k, l]) => { %><option value="<%= k %>" <%= filter.st === k ? 'selected' : '' %>><%= l %></option><% }) %></select></form></div>
-  <div class="card-b table-wrap"><table class="tbl"><thead><tr><th>Mã</th><th>Xã</th><th class="num">DT (ha)</th><th>ΔNDVI / ΔNBR</th><th>Kỳ</th><th>Vị trí</th><th>Trạng thái</th><th>Kết quả xác minh</th></tr></thead><tbody>
-    <% const pgC = paginate(cands, query.trang, 20); pgC.items.forEach(c => { %><tr><td><%= c.id %></td><td><%= c.commune_name || '—' %></td><td class="num"><%= c.area_ha %></td><td><%= c.kind === 'treeloss' ? 'mất tán cây ' + c.loss_years : c.mean_dndvi + ' / ' + c.mean_dnbr %></td><td class="src"><%= c.window.split(' ')[0] %><%= c.seasonal_leaf_fall_possible ? ' · mùa khô' : '' %></td>
-      <td><a href="/ban-do#<%= c.lon %>,<%= c.lat %>,13.5" target="_blank"><%= c.lat %>, <%= c.lon %></a></td><td><span class="badge <%= cB[c.status] %>"><%= c.statusLabel %></span></td>
+  <form class="inline-form" style="margin-left:auto;gap:6px;flex-wrap:wrap"><input type="hidden" name="tab" value="bien-dong">
+    <select class="input" name="ky" onchange="this.form.submit()" title="Kỳ phân tích"><option value="">Mọi kỳ phân tích (<%= candidates.length %> vùng)</option><% kyList.forEach(([w, k]) => { %><option value="<%= w %>" <%= filter.ky === w ? 'selected' : '' %>><%= kyName(w) %> · <%= k.code ? k.code : 'tự động' %> · <%= k.n %> vùng · <%= k.pub === k.n ? 'đã công bố' : (k.pub ? `công bố ${k.pub}/${k.n}` : 'CHƯA công bố') %></option><% }) %></select>
+    <select class="input" name="cb" onchange="this.form.submit()" title="Tình trạng công bố"><option value="">Đã và chưa công bố</option><option value="1" <%= filter.cb === '1' ? 'selected' : '' %>>Đã công bố ra bản đồ (<%= nPub %>)</option><option value="0" <%= filter.cb === '0' ? 'selected' : '' %>>Chưa công bố (<%= candidates.length - nPub %>)</option></select>
+    <select class="input" name="st" onchange="this.form.submit()"><option value="">Mọi trạng thái</option><% Object.entries(CS).forEach(([k, l]) => { %><option value="<%= k %>" <%= filter.st === k ? 'selected' : '' %>><%= l %></option><% }) %></select></form></div>
+  <div class="card-b src" style="border-bottom:1px solid var(--line)">Danh sách này lấy trực tiếp từ kết quả ở <a href="/quan-tri/phan-tich">Phân tích</a>: kết quả tự động mới nhất và các kỳ theo yêu cầu (PT-…) đã chạy xong – kể cả kỳ CHƯA công bố để cán bộ xem trước. Người dân và bản đồ công khai chỉ thấy các vùng “đã công bố”. Đang hiển thị <b><%= cands.length %></b>/<%= candidates.length %> vùng<%= filter.ky ? ` · kỳ ${kyName(filter.ky)}` : '' %>.</div>
+  <details class="card-b" style="border-bottom:1px solid var(--line)"><summary style="cursor:pointer"><b><%- ic('download') %> Xuất <%= cands.length %> vùng đang lọc ra Shapefile / KML / GeoJSON / Excel</b> <span class="src">– cả ranh vùng và thuộc tính, chọn hệ toạ độ WGS84 hoặc VN-2000</span></summary>
+    <form method="get" action="/quan-tri/xuat/bien-dong" style="margin-top:10px"><input type="hidden" name="st" value="<%= filter.st || '' %>"><input type="hidden" name="ky" value="<%= filter.ky || '' %>"><input type="hidden" name="cb" value="<%= filter.cb || '' %>">
+      <%- include('../partials/crs-select', { mode: 'export' }) %>
+      <button class="btn btn-primary btn-sm" <%= cands.length ? '' : 'disabled' %>><%- ic('download') %> Tải về</button>
+      <span class="src" style="margin-left:8px">Xuất theo bộ lọc trạng thái đang chọn và địa bàn của bạn. Vùng “nghi vấn – chưa xác minh” là thông tin để kiểm tra, chưa phải kết luận mất rừng.</span>
+    </form></details>
+  <div class="card-b table-wrap"><table class="tbl"><thead><tr><th>Mã</th><th>Xã</th><th class="num">DT (ha)</th><th>ΔNDVI / ΔNBR</th><th>Kỳ</th><th>Công bố</th><th>Vị trí</th><th>Trạng thái</th><th>Kết quả xác minh</th></tr></thead><tbody>
+    <% const pgC = paginate(cands, query.trang, 20); pgC.items.forEach(c => { %><tr><td><%= c.id %></td><td><%= c.commune_name || '—' %></td><td class="num"><%= c.area_ha %></td><td><%= c.kind === 'treeloss' ? 'mất tán cây ' + c.loss_years : c.mean_dndvi + ' / ' + c.mean_dnbr %></td><td class="src"><%= c.window.split(' ')[0] %><%= c.seasonal_leaf_fall_possible ? ' · mùa khô' : '' %><%= c.run_code ? ' · ' + c.run_code : '' %></td><td><span class="badge <%= c.published ? 'b-green' : 'b-gray' %>"><%= c.published ? 'Đã công bố' : 'Chưa công bố' %></span></td>
+      <td><a href="/ban-do#<%= c.lon %>,<%= c.lat %>,13.5,candidates" title="Mở bản đồ tại vị trí này, bật lớp vùng biến động" target="_blank"><%= c.lat %>, <%= c.lon %></a></td><td><span class="badge <%= cB[c.status] %>"><%= c.statusLabel %></span></td>
       <td><% if (canVerify) { %><form method="post" action="/quan-tri/canh-bao/bien-dong" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="ref" value="<%= c.id %>"><select class="input" name="status"><% Object.entries(CS).forEach(([k, l]) => { %><option value="<%= k %>" <%= c.status === k ? 'selected' : '' %>><%= l %></option><% }) %></select><input class="input" name="note" placeholder="Ghi chú"><button class="btn btn-primary btn-sm">Lưu</button></form><% } else { %>—<% } %><% if (can('tasks.assign')) { %><a class="btn btn-outline btn-sm" style="margin-top:4px" href="/quan-tri/hien-truong?kind=candidate&ref=<%= encodeURIComponent(c.id) %>#giao"><%- ic('geo-alt-fill') %> Giao xác minh</a><% } %> <a class="btn btn-outline btn-sm" style="margin-top:4px" href="/quan-tri/chu-rung/bao?kind=candidate&ref=<%= encodeURIComponent(c.id) %>" title="Báo cho chủ rừng của khu vực kiểm tra"><%- ic('megaphone-fill') %> Báo chủ rừng</a></td></tr><% }) %>
   </tbody></table><%- include('../partials/pager', { pg: pgC }) %></div></section>
 <% } %>

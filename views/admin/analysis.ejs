@@ -45,7 +45,7 @@
       </div>
       <!-- thủ công -->
       <form class="card" style="box-shadow:none;border:1px solid var(--line)" method="post" action="/quan-tri/phan-tich/bien-dong">
-        <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('funnel-fill') %> 2. Biến động rừng từ ảnh Sentinel-2 – chọn khoảng tháng</h3></div>
+        <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('funnel-fill') %> 2. Phân tích biến động theo khoảng tháng (dùng ảnh đã tải, không tải ảnh mới)</h3></div>
         <div class="card-b">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <% const f = form || {}; %>
@@ -53,7 +53,7 @@
             <label class="field"><span>Kỳ phân tích – từ tháng *</span><input class="input" type="month" name="from" required min="2025-01" max="<%= monthsAvail[monthsAvail.length - 1] || '' %>" value="<%= f.from || '' %>"></label>
             <label class="field"><span>đến tháng *</span><input class="input" type="month" name="to" required min="2025-01" max="<%= monthsAvail[monthsAvail.length - 1] || '' %>" value="<%= f.to || '' %>"></label>
           </div>
-          <p class="src" style="margin:-2px 0 8px">Hệ thống tự xác định: <b>kỳ đối chứng</b> là cùng các tháng của 1–2 năm trước có ảnh; <b>ngưỡng phát hiện</b> tự thích nghi theo dữ liệu của kỳ (chặt hơn khi ảnh nhiều nhiễu do mây, mùa khô). Các giá trị đã dùng hiển thị ở trang kết quả.</p>
+          <p class="src" style="margin:-2px 0 8px">Chỉ chọn được các tháng đã có ảnh<%= monthsAvail.length ? ` (hiện có đến ${monthsAvail[monthsAvail.length - 1].slice(5)}/${monthsAvail[monthsAvail.length - 1].slice(0, 4)})` : '' %>; thiếu tháng hoặc muốn ảnh ít mây hơn thì tải lại ở “3. Lịch chạy tự động” › tác vụ ảnh Sentinel-2 › “Tuỳ chọn tải ảnh khi chạy tay”. Hệ thống tự xác định: <b>kỳ đối chứng</b> là cùng các tháng của 1–2 năm trước có ảnh; <b>ngưỡng phát hiện</b> tự thích nghi theo dữ liệu của kỳ (chặt hơn khi ảnh nhiều nhiễu do mây, mùa khô). Các giá trị đã dùng hiển thị ở trang kết quả.</p>
           <label class="field"><span>Ghi chú</span><input class="input" name="note" value="<%= f.note || '' %>" placeholder="Mục đích phân tích, khu vực quan tâm…"></label>
           <% if (can('analysis.publish')) { %><label class="check"><input type="checkbox" name="publish_now"> Công bố ngay khi chạy xong</label><% } else { %><p class="src">Kết quả cần cán bộ chuyên môn/lãnh đạo duyệt trước khi công bố.</p><% } %>
           <button class="btn btn-primary" style="margin-top:8px" <%= !can('jobs.run') ? 'disabled' : '' %>><%- ic('arrow-repeat') %> Chạy phân tích</button>
@@ -98,13 +98,13 @@
           <tr>
             <td><b><%= d.title %></b><div class="src"><%= d.note %></div><details class="src"><summary style="cursor:pointer">Các bước xử lý (<%= d.steps.length %>)</summary><%= d.steps.map(s => s.script + (s.optional ? '*' : '')).join(' → ') %></details>
               <% if (d.outputs) { %><details class="src"><summary style="cursor:pointer">Kết quả lưu ở đâu, xem ở đâu (<%= d.outputs.length %>)</summary><table class="tbl" style="font-size:12px;margin-top:4px"><thead><tr><th>Dữ liệu</th><th>Thư mục trên máy chủ</th><th>Xem trên hệ thống</th></tr></thead><tbody><% d.outputs.forEach(o => { %><tr><td><%= o[0] %></td><td><code><%= o[1] %></code></td><td><%= o[2] %></td></tr><% }) %></tbody></table></details><% } %>
-              <% if (d.params && can('jobs.run')) { %><details class="src" <%= l && l.params ? 'open' : '' %>><summary style="cursor:pointer"><b>Tuỳ chọn khi chạy tay</b> (khoảng tháng, độ phủ mây, độ phân giải)</summary>
+              <% if (d.params && can('jobs.run')) { %><details class="src" <%= l && l.params ? 'open' : '' %>><summary style="cursor:pointer"><b>Tuỳ chọn TẢI ẢNH khi chạy tay</b> (tháng cần tải lại, độ phủ mây, độ phân giải)</summary>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><% d.params.forEach(p => { const nm = `p_${k}_${p.key}`; %><label class="field" style="margin:0;min-width:150px;flex:1"><span><%= p.label %></span>
                   <% if (p.type === 'select') { %><select class="input" name="<%= nm %>"><% p.options.forEach(o => { %><option value="<%= o[0] %>" <%= o[0] === p.def ? 'selected' : '' %>><%= o[1] %></option><% }) %></select>
                   <% } else if (p.type === 'number') { %><input class="input" type="number" name="<%= nm %>" min="<%= p.min %>" max="<%= p.max %>" placeholder="<%= p.def %>">
                   <% } else { %><input class="input" type="month" name="<%= nm %>" min="2024-01"><% } %>
                   <% if (p.hint) { %><span class="src"><%= p.hint %></span><% } %></label><% }) %></div>
-                <div style="margin-top:6px"><%= d.paramNote %> Chọn xong bấm “Chạy ngay”; lịch tự động luôn dùng giá trị mặc định.</div>
+                <div style="margin-top:6px"><%= d.paramNote %> Chọn xong bấm “Chạy ngay”; lịch tự động luôn dùng giá trị mặc định. <b>Khác với mục “2. Chạy phân tích theo yêu cầu”:</b> ở đây chọn tháng để TẢI LẠI ẢNH; ở mục 2 chọn khoảng tháng để PHÂN TÍCH trên ảnh đã tải.</div>
                 <% if (l && l.params) { %><div style="margin-top:4px">Lần chạy gần nhất dùng: <%= d.params.filter(p => l.params[p.key]).map(p => `${p.label} = ${l.params[p.key]}`).join('; ') %></div><% } %>
               </details><% } %></td>
             <td><label class="switch-l"><input type="checkbox" name="en_<%= k %>" <%= p.enabled ? 'checked' : '' %> <%= !can('jobs.run') ? 'disabled' : '' %>> Bật</label></td>

@@ -31,7 +31,9 @@
       <div class="card-h"><h2><%- ic('exclamation-triangle-fill') %> Biến động nghi vấn</h2><span class="more muted" style="font-weight:400" id="cand-count"></span></div>
       <div class="card-b" style="padding-bottom:6px">
         <select class="input" id="f-window" style="margin-bottom:8px">
-          <option value="">Tất cả kỳ so sánh</option><% fcg.candidates.windows.forEach(w => { %><option value="<%= w.window %>"><%= w.window %> (<%= w.candidates %>)</option><% }) %>
+          <%# các kỳ lấy từ chính các vùng đang công bố (kết quả tự động đã duyệt + kỳ PT-… đã công bố), không lấy từ kết quả chưa duyệt %>
+          <% const winN = new Map(); candidates.forEach(c => winN.set(c.window, (winN.get(c.window) || 0) + 1)); const winName = (w) => { const m = w.match(/^(\d{4})-(\d{2})\.\.(\d{2})(.*)$/); return m ? `${m[2]}–${m[3]}/${m[1]}${m[4]}` : w; }; %>
+          <option value="">Mọi kỳ phân tích đã công bố (<%= candidates.length %> vùng)</option><% [...winN.entries()].sort((a, b) => b[0].localeCompare(a[0])).forEach(([w, n]) => { %><option value="<%= w %>"><%= winName(w) %> (<%= n %> vùng)</option><% }) %>
         </select>
         <select class="input" id="f-status"><option value="">Mọi trạng thái</option><option value="unverified">Chưa xác minh</option><option value="verifying">Đang xác minh</option><option value="confirmed">Xác nhận mất rừng</option><option value="rejected">Không phải mất rừng</option><option value="seasonal">Rụng lá theo mùa</option></select>
       </div>
@@ -127,5 +129,5 @@
   overlays: ['forest-loss-risk','hansen-loss','change-latest','s2-latest'].map(id => ov[id]).filter(Boolean), aoiLoss: fcg.history.aoi_annual_loss_ha, last5,
   candidates, history: fcg.history.aoi_annual_loss_ha, importance: fv.feature_importance, selected,
   statusBadge } }) %>
-<script src="/js/pages/change.js"></script>
+<script src="/js/pages/change.js?v=20261129-1"></script>
 </body></html>

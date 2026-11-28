@@ -1,0 +1,62 @@
+<%- include('_top') %>
+<%# Quy chế vận hành (dự thảo): nội dung ở src/content/regulation.js; bảng phân quyền sinh từ PERMISSIONS đang áp dụng %>
+<% const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+   // nhắc tới “Phụ lục I/II/III” trong điều khoản thành liên kết nhảy tới phụ lục
+   const linkApp = (t) => esc(t).replace(/Phụ lục (III|II|I)\b/g, (m, r) => `<a href="#phu-luc-${r.length}"><b>${m}</b></a>`); %>
+<% let no = 0; const roleKeys = Object.keys(ROLES); const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']; %>
+<div class="guide">
+  <aside class="guide-toc no-print">
+    <div class="guide-toc-h"><%- ic('info-circle-fill') %> Mục lục</div>
+    <% R.chapters.forEach((c, i) => { %><a href="#chuong-<%= i + 1 %>">Chương <%= roman[i] %>. <%= c.title %></a><% }) %>
+    <a href="#phu-luc-1">Phụ lục I. Bảng phân quyền</a><a href="#phu-luc-2">Phụ lục II. Luồng xử lý</a><a href="#phu-luc-3">Phụ lục III. Thời hạn xử lý</a>
+    <div class="guide-toc-act">
+      <% if (hasDocx) { %><a class="btn btn-primary btn-sm btn-block" style="color:#fff" href="/quan-tri/quy-che/tai"><%- ic('download') %> Tải bản Word để chỉnh sửa</a><% } %>
+      <button type="button" class="btn btn-outline btn-sm btn-block" onclick="window.print()"><%- ic('download') %> In / lưu PDF</button>
+      <a class="btn btn-outline btn-sm btn-block" href="/quan-tri/huong-dan"><%- ic('question-circle-fill') %> Hướng dẫn sử dụng</a>
+    </div>
+  </aside>
+  <article class="guide-doc">
+    <header class="guide-head"><h1><%= R.title %></h1>
+      <p><span class="badge b-orange"><%= R.status %></span> Phiên bản <%= R.version %> · <%= fmt.date(R.date) %></p><p><%= R.lead %></p>
+      <div class="note warn no-print"><b>Lưu ý khi rà soát:</b><ul style="margin:4px 0 0 18px"><% R.editNotes.forEach(n => { %><li><%= n %></li><% }) %></ul></div>
+    </header>
+    <section class="guide-sec no-print"><h2>Bố cục văn bản</h2>
+      <p>Phần điều khoản gồm <%= R.chapters.length %> chương, <%= R.chapters.reduce((a, c) => a + c.articles.length, 0) %> điều. Ba phụ lục nằm <b>ở cuối trang này</b> (và ở các trang cuối của bản Word) – bấm để tới ngay:</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline btn-sm" href="#phu-luc-1"><%- ic('people-fill') %> Phụ lục I – Bảng phân quyền theo vai trò</a>
+        <a class="btn btn-outline btn-sm" href="#phu-luc-2"><%- ic('arrow-repeat') %> Phụ lục II – Luồng xử lý và thẩm quyền</a>
+        <a class="btn btn-outline btn-sm" href="#phu-luc-3"><%- ic('clock-history') %> Phụ lục III – Thời hạn xử lý</a>
+      </div>
+    </section>
+    <section class="guide-sec"><h2>Căn cứ</h2><ul><% R.basis.forEach(b => { %><li><%= b %></li><% }) %></ul></section>
+    <% R.chapters.forEach((c, i) => { %>
+      <section class="guide-sec" id="chuong-<%= i + 1 %>"><h2>Chương <%= roman[i] %>. <%= c.title %></h2>
+        <% c.articles.forEach(a => { no += 1; %><h3 style="margin:14px 0 6px;font-size:15px">Điều <%= no %>. <%= a.title %></h3>
+          <ol class="guide-steps"><% a.clauses.forEach(t => { %><li><%- linkApp(t) %></li><% }) %></ol><% }) %>
+      </section>
+    <% }) %>
+    <section class="guide-sec" id="phu-luc-1"><h2>Phụ lục I. Bảng phân quyền theo vai trò</h2>
+      <p class="src">Lấy trực tiếp từ cấu hình phần mềm đang chạy (×: được phép; ô trống: không được phép). Mỗi dòng là một nhóm thao tác, mỗi cột là một vai trò gán cho tài khoản ở mục Người dùng.</p>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th style="width:44%">Quyền</th><% roleKeys.forEach(r => { %><th style="text-align:center;width:14%"><%= ROLES[r] %></th><% }) %></tr></thead><tbody>
+        <% const seen = new Set(); LABELS.forEach(([group, rows]) => { %><tr><td colspan="<%= roleKeys.length + 1 %>"><b><%= group %></b></td></tr>
+          <% rows.filter(([k]) => PERMISSIONS[k]).forEach(([k, label]) => { seen.add(k); %><tr><td><%= label %></td><% roleKeys.forEach(r => { %><td style="text-align:center"><%= PERMISSIONS[k].includes(r) ? '×' : '' %></td><% }) %></tr><% }) %>
+        <% }) %>
+        <% Object.keys(PERMISSIONS).filter(k => !seen.has(k)).forEach(k => { %><tr><td><code><%= k %></code></td><% roleKeys.forEach(r => { %><td style="text-align:center"><%= PERMISSIONS[k].includes(r) ? '×' : '' %></td><% }) %></tr><% }) %>
+      </tbody></table></div>
+      <p class="src">Ngoài vai trò, cán bộ có địa bàn phụ trách chỉ thao tác được trên dữ liệu thuộc các xã, phường được gán (Điều 6).</p>
+    </section>
+    <section class="guide-sec" id="phu-luc-2"><h2>Phụ lục II. Luồng xử lý và thẩm quyền</h2>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th style="width:16%">Đối tượng</th><th>Trình tự trạng thái</th><th style="width:20%">Người thực hiện</th><th style="width:22%">Người duyệt, quyết định</th></tr></thead><tbody>
+        <% R.flows.forEach(f => { %><tr><td><b><%= f[0] %></b></td><td><%= f[1] %></td><td><%= f[2] %></td><td><%= f[3] %></td></tr><% }) %>
+      </tbody></table></div>
+    </section>
+    <section class="guide-sec" id="phu-luc-3"><h2>Phụ lục III. Thời hạn xử lý</h2>
+      <p class="src">Toàn bộ thời hạn dưới đây là đề xuất; cơ quan ban hành quyết định. Phần mềm hiện không tự chặn theo các thời hạn này, chỉ hiển thị hạn của từng nhiệm vụ, thông báo.</p>
+      <table class="tbl"><thead><tr><th>Công việc</th><th style="width:40%">Thời hạn đề xuất</th></tr></thead><tbody>
+        <% R.deadlines.forEach(d => { %><tr><td><%= d[0] %></td><td><%= d[1] %></td></tr><% }) %>
+      </tbody></table>
+    </section>
+  </article>
+</div>
+<%- include('_bottom') %>
+</body></html>

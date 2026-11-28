@@ -294,12 +294,15 @@ function changeCandidates({ staff = false } = {}) {
   for (const decision of store.all('decisions')) {
     if (decision.kind === 'candidate' && !decisions.has(decision.ref_id)) decisions.set(decision.ref_id, decision);
   }
+  // published: vùng đang hiện trên bản đồ công khai (kết quả tự động đã duyệt, hoặc kỳ PT-… đã công bố) – để trang quản trị lọc/hiển thị đúng với phần Phân tích
+  const pubIds = staff ? new Set((runs.auto.publicCandidates().features || []).map((f) => f.properties.id)) : null;
   return {
     type: 'FeatureCollection',
     features: [...(base.features || []), ...extra].map((f) => {
       const d = decisions.get(f.properties.id);
       const status = d ? d.status : 'unverified';
-      return { ...f, properties: { ...f.properties, status, statusLabel: CANDIDATE_STATUS[status] } };
+      const published = !staff || (f.properties.run_id ? Boolean(f.properties.run_published) : pubIds.has(f.properties.id));
+      return { ...f, properties: { ...f.properties, status, statusLabel: CANDIDATE_STATUS[status], published } };
     }),
   };
 }

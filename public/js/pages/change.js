@@ -46,7 +46,8 @@
       <div class="meta"><span class="badge ${P.statusBadge[c.status]}">${KT.esc(c.statusLabel)}</span>${c.seasonal_leaf_fall_possible ? '<span class="badge b-yellow">mùa khô</span>' : ''}${c.low_confidence ? '<span class="badge b-gray" title="Chỉ có 1 năm ảnh đối chứng cùng kỳ">đối chứng 1 năm</span>' : ''}</div></div></div>`).join('')
       || '<div class="empty-state">Không có vùng phù hợp bộ lọc.</div>';
   }
-  fWin.addEventListener('change', renderList); fSt.addEventListener('change', renderList);
+  // kỳ chọn ở danh sách cũng lọc luôn lớp vùng trên bản đồ
+  fWin.addEventListener('change', () => { renderList(); KT.setCandidateWindow(map, fWin.value); }); fSt.addEventListener('change', renderList);
   listEl.dataset.pageSize = '12';
   renderList();
   KT.paginate(listEl);

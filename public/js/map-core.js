@@ -234,6 +234,17 @@
   };
 
   // ---------- standard layer definitions ----------
+  // Lọc lớp vùng biến động nghi vấn theo KỲ PHÂN TÍCH (thuộc tính window); '' = mọi kỳ đã công bố
+  KT.candWindow = '';
+  KT.setCandidateWindow = (map, w) => {
+    KT.candWindow = w || ''; const f = w ? ['==', ['get', 'window'], w] : null; const big = ['>=', ['get', 'area_ha'], 5];
+    if (map.getLayer('cand-fill')) map.setFilter('cand-fill', f);
+    if (map.getLayer('cand-line')) map.setFilter('cand-line', f);
+    if (map.getLayer('cand-pt')) map.setFilter('cand-pt', f ? ['all', big, f] : big);
+  };
+  // Tên kỳ dễ đọc: "2026-07..09 so với cùng kỳ 2024–2025" → "07–09/2026 so với cùng kỳ 2024–2025"; danh sách kỳ có trong dữ liệu (mới nhất trước)
+  KT.candWindowName = (w) => { const m = String(w || '').match(/^(\d{4})-(\d{2})\.\.(\d{2})(.*)$/); return m ? `${m[2]}–${m[3]}/${m[1]}${m[4]}` : String(w || ''); };
+  KT.candWindows = (rows) => { const n = new Map(); rows.forEach((c) => n.set(c.window, (n.get(c.window) || 0) + 1)); return [...n.entries()].sort((a, b) => b[0].localeCompare(a[0])); };
   KT.layers = {
     overlay(o) {
       return {
@@ -318,6 +329,7 @@
           if (!map.getLayer('cand-fill')) map.addLayer({ id: 'cand-fill', type: 'fill', source: 'candidates', paint: { 'fill-color': color, 'fill-opacity': 0.45 } });
           if (!map.getLayer('cand-line')) map.addLayer({ id: 'cand-line', type: 'line', source: 'candidates', paint: { 'line-color': color, 'line-width': 1.6 } });
           if (!map.getLayer('cand-pt')) map.addLayer({ id: 'cand-pt', type: 'circle', source: 'candidates', maxzoom: 10.5, filter: ['>=', ['get', 'area_ha'], 5], paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'area_ha'], 5, 3, 60, 9], 'circle-color': color, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } });
+          KT.setCandidateWindow(map, KT.candWindow);
         },
       };
     },

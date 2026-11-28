@@ -24,11 +24,17 @@ const editor = (req, res, next) => (can(me(req), 'data.manage') || can(me(req), 
 // ---------- khoanh vùng ----------
 r.get('/khoanh-vung', requirePerm('dashboard.view'), (req, res) => {
   const ov = Object.fromEntries(repo.overlays().map((o) => [o.id, o]));
-  const pick = [['s2-latest', 'Sentinel-2 tháng mới nhất'], ['ndvi-latest', 'NDVI mới nhất'], ['change-latest', 'Biến động NDVI'], ['hansen-loss', 'Mất tán cây Hansen'], ['forest-loss-risk', 'Nguy cơ mất rừng']];
+  // tên lớp lấy từ dữ liệu và luôn kèm thời gian của ảnh/kỳ tính (không ghi chung chung “mới nhất”)
+  const pick = ['s2-latest', 'ndvi-latest', 'change-latest', 'hansen-loss', 'forest-loss-risk'];
   const year = Object.keys(ov).filter((k) => /^dw-\d{4}$/.test(k)).sort().slice(-2, -1)[0];
-  if (year) pick.push([year, `Lớp phủ ${year.slice(3)}`]);
+  if (year) pick.push(year);
+  const mm = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
+  const label = (o) => (o.id === 's2-latest' && o.month ? `Ảnh Sentinel-2 tháng ${mm(o.month)} (tổ hợp ${o.period || 'cả tháng'}${o.resolution ? `, ${o.resolution}` : ''})` : o.title);
+  const fc = repo.forestChange(); const wins = (fc && fc.candidates && fc.candidates.windows) || [];
+  const p2 = (n) => String(n).padStart(2, '0');
+  const candInfo = { n: wins.reduce((a, w) => a + (w.candidates || 0), 0), periods: wins.map((w) => `${p2(w.months[0])}–${p2(w.months[w.months.length - 1])}/${w.year}`), baseline: wins[0] && wins[0].baseline_years ? wins[0].baseline_years.join('–') : null };
   res.render('admin/zones', { title: 'Khoanh vùng trên bản đồ', section: 'zones', zones: zones.list({ communes: scopeLib.communesOf(me(req)) }), KINDS: zones.KINDS, STATUS: zones.STATUS,
-    overlays: pick.filter(([id]) => ov[id]).map(([id, short]) => ({ ...ov[id], short })), specialists: store.all('users').filter((u) => u.role === 'specialist' && u.active),
+    overlays: pick.filter((id) => ov[id]).map((id) => ({ ...ov[id], short: label(ov[id]) })), candInfo, specialists: store.all('users').filter((u) => u.role === 'specialist' && u.active),
     communeName: Object.fromEntries(repo.communes().map((c) => [c.code, c.fullName])) });
 });
 r.get('/khoanh-vung/data.geojson', requirePerm('dashboard.view'), (req, res) => res.set('Cache-Control', 'no-store').json(zones.collection(zones.list({ communes: scopeLib.communesOf(me(req)) }))));
@@ -74,7 +80,15 @@ const pointFc = (rows, props) => ({ type: 'FeatureCollection', features: rows.fi
 const SOURCES = {
   'khoanh-vung': (req) => { const zs = req.params.id ? zones.list().filter((z) => z.id === req.params.id) : zones.list(); return zs.length ? [zones.collection(zs), req.params.id ? zs[0].code : 'vung_khoanh'] : null; },
   'vung-phan-tich': (req) => { const runs = require('../services/changeRuns'); const run = runs.get(req.params.id); return run ? [runs.candidates(run), run.code] : null; },
-  'bien-dong': () => [repo.changeCandidates({ staff: true }), 'bien_dong_nghi_van'],
+  // vùng biến động nghi vấn: theo địa bàn của người xuất, lọc theo trạng thái (?st=) như bảng đang xem; tên trường ngắn, tiếng Việt không dấu để mở được trong MapInfo/QGIS/ArcGIS
+  'bien-dong': (req) => {
+    const fc = repo.changeCandidates({ staff: true }); const st = String(req.query.st || ''); const keep = scopeLib.candidateFilter(req.query);
+    const feats = scopeLib.filter(me(req), fc.features, (f) => f.properties.commune_code).filter((f) => keep(f.properties));
+    if (!feats.length) return null;
+    return [{ type: 'FeatureCollection', features: feats.map((f) => { const c = f.properties; return { type: 'Feature', geometry: f.geometry, properties: {
+      ma: c.id, ky: c.window, xa: c.commune_name, ma_xa: c.commune_code, dt_ha: c.area_ha, dndvi: c.mean_dndvi, dnbr: c.mean_dnbr, kinh_do: c.lon, vi_do: c.lat,
+      trang_thai: c.statusLabel || c.status, cong_bo: c.published ? 'da cong bo' : 'chua cong bo', ky_pt: c.run_code || 'tu dong', rung_la: c.seasonal_leaf_fall_possible ? 'co the rung la theo mua' : '', tin_cay: c.low_confidence ? 'thap' : 'binh thuong', can_cu: c.evidence || '' } }; }) }, `bien_dong_nghi_van${st ? `_${st}` : ''}`];
+  },
   'diem-nong': () => [pointFc(repo.hotspots({ staff: true }), (h) => ({ id: h.id, thoi_gian: h.datetime || h.acq_datetime || h.time, ve_tinh: h.sensorLabel, do_tin_cay: h.confidence, frp: h.frp, xa: h.commune, trang_thai: h.statusLabel || h.status, nguon: h.manual ? 'Nhập thủ công' : 'NASA FIRMS' })), 'diem_nong'],
   'phan-anh': () => { const reports = require('../services/reports'); return [pointFc(store.all('reports'), (x) => ({ ma: x.code, loai: reports.TYPES[x.type] || x.type, trang_thai: (reports.STATUS[x.status] || [])[0] || x.status, mo_ta: x.description, xa: x.commune_name, thoi_gian: x.created_at, nguon: x.reporter && x.reporter.role && x.reporter.role !== 'citizen' ? 'Cán bộ' : 'Người dân' })), 'phan_anh']; },
   lop: (req) => {

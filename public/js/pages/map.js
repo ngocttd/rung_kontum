@@ -87,6 +87,16 @@
     if (c.dataset.vector) v.setVisible(c.dataset.vector, c.checked);
     if (c.dataset.custom) v.setVisible(`custom-${c.dataset.custom}`, c.checked);
   });
+  // Lớp vùng biến động: chọn kỳ phân tích để hiển thị (các kỳ lấy từ dữ liệu đã công bố)
+  const candBox = tree.querySelector('input[data-vector="candidates"]');
+  if (candBox) KT.fetchCached('/api/public/forest/candidates').then((fc) => {
+    const wins = KT.candWindows((fc.features || []).map((f) => f.properties)); const item = candBox.closest('.lt-item'); if (!item) return;
+    const sel = document.createElement('select'); sel.className = 'input'; sel.id = 'cand-window'; sel.title = 'Kỳ phân tích của vùng biến động'; sel.style.cssText = 'margin:2px 0 8px 30px;width:calc(100% - 30px);font-size:12.5px;padding:4px 6px';
+    sel.innerHTML = wins.length ? `<option value="">Mọi kỳ đã công bố (${(fc.features || []).length} vùng)</option>` + wins.map(([w, n]) => `<option value="${KT.esc(w)}">${KT.esc(KT.candWindowName(w))} (${n} vùng)</option>`).join('') : '<option value="">Chưa có kỳ phân tích nào được công bố</option>';
+    item.insertAdjacentElement('afterend', sel);
+    sel.addEventListener('change', () => { KT.setCandidateWindow(map, sel.value); if (!candBox.checked) { candBox.checked = true; candBox.dispatchEvent(new Event('change', { bubbles: true })); }
+      status.textContent = sel.value ? `Vùng biến động nghi vấn: kỳ ${KT.candWindowName(sel.value)}.` : 'Vùng biến động nghi vấn: mọi kỳ đã công bố.'; });
+  }).catch(() => {});
   const repBox = tree.querySelector('input[data-vector="reports"]');
   if (repBox) {
     const repLabel = tree.querySelector(`label[for="${repBox.id}"]`) || repBox.closest('.lt-item');
@@ -320,7 +330,16 @@
   refreshActive();
 
   // ---------- initial state from URL ----------
-  if (location.hash.length > 1) { const [x, y, z] = location.hash.slice(1).split(',').map(Number); if (z) { v.skipFit = true; map.jumpTo({ center: [x, y], zoom: z }); } }
+  // #kinh độ,vĩ độ,mức phóng[,lớp cần bật]: tới vị trí, CẮM GHIM tại điểm được dẫn tới và bật lớp liên quan (vd candidates) để người xem thấy ngay đối tượng
+  if (location.hash.length > 1) {
+    const parts = location.hash.slice(1).split(','); const [x, y, z] = parts.map(Number);
+    if (z && Number.isFinite(x) && Number.isFinite(y)) {
+      v.skipFit = true; map.jumpTo({ center: [x, y], zoom: z });
+      new mapboxgl.Marker({ color: '#e11d48' }).setLngLat([x, y]).setPopup(new mapboxgl.Popup({ offset: 28 }).setHTML(`<b>Vị trí được dẫn tới</b><br>${y.toFixed(5)}, ${x.toFixed(5)} (vĩ độ, kinh độ)`)).addTo(map).togglePopup();
+      const cb = parts[3] && /^[a-z0-9-]+$/.test(parts[3]) ? document.getElementById(`ly-${parts[3]}`) : null;
+      if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); const det = cb.closest('details'); if (det) det.open = true; }
+    }
+  }
   const lop = params.get('lop');
   if (lop && ovById[lop]) { const cb = document.getElementById(`ly-${lop}`); if (cb) { cb.checked = true; const det = cb.closest('details'); if (det) det.open = true; cb.scrollIntoView({ block: 'nearest' }); v.setVisible(`ov-${lop}`, true); const g = cb.closest('[data-lt-group]'); if (g && !g.dataset.ltGroup.includes('theme')) document.querySelector('[data-lt="base"]').click(); updateLegend(); } }
   const xa = params.get('xa');

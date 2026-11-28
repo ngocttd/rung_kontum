@@ -37,6 +37,7 @@
         ['users','/quan-tri/nguoi-dung','people-fill','Người dùng','users.manage'],
         ['audit','/quan-tri/nhat-ky','clock-history','Nhật ký hệ thống','audit.view'],
         ['guide','/quan-tri/huong-dan','question-circle-fill','Hướng dẫn sử dụng'],
+        ['regulation','/quan-tri/quy-che','shield-lock-fill','Quy chế vận hành'],
         ['settings','/quan-tri/cai-dat','gear-fill','Cài đặt hệ thống',null],
       ]; %>
       <% items.forEach(it => { if (it[0] === 'grp') { %><li class="grp"><%= it[1] %></li><% } else if (!it[4] || can(it[4])) { %><li><a href="<%= it[1] %>" class="<%= section === it[0] ? 'on' : '' %>"><%- ic(it[2]) %> <%= it[3] %></a></li><% } }) %>

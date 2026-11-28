@@ -306,6 +306,11 @@ r.get('/hien-truong/tep/:key', requirePerm('dashboard.view'), async (req, res) =
 });
 r.get('/api/hien-truong/xac-minh/:id', requirePerm('dashboard.view'), async (req, res, next) => { try { res.json(await field.getVerification(req.params.id)); } catch (e) { next(e); } });
 
+// Quy chế vận hành (dự thảo): nội dung ở src/content/regulation.js, bảng phân quyền lấy từ PERMISSIONS đang áp dụng
+const REG_DOCX = require('path').join(__dirname, '../content/files/Quy_che_van_hanh_du_thao.docx');
+r.get('/quy-che', requirePerm('dashboard.view'), (req, res) => { const reg = require('../content/regulation'); const sec = require('../middleware/security');
+  res.render('admin/regulation', { title: 'Quy chế vận hành (dự thảo)', section: 'regulation', R: reg.regulation, LABELS: reg.PERMISSION_LABELS, PERMISSIONS: sec.PERMISSIONS, hasDocx: require('fs').existsSync(REG_DOCX) }); });
+r.get('/quy-che/tai', requirePerm('dashboard.view'), (req, res, next) => (require('fs').existsSync(REG_DOCX) ? res.download(REG_DOCX, 'Quy_che_van_hanh_du_thao.docx') : next()));
 r.get('/huong-dan', requirePerm('dashboard.view'), (req, res) => res.render('admin/guide', { title: 'Hướng dẫn sử dụng', section: 'guide', guide: require('../content/guide').adminGuide }));
 r.get('/phan-tich', requirePerm('dashboard.view'), (req, res) => {
   const runs = require('../services/changeRuns');
@@ -388,7 +393,7 @@ r.get('/canh-bao', requirePerm('dashboard.view'), (req, res) => {
     hotspots: scopeLib.filter(me(req), repo.hotspots({ staff: true }), (h) => h.communeCode), dangerAlerts: scopeLib.filter(me(req), alerts.fireDangerAlerts(3), (a) => a.communeCode),
     candidates: scopeLib.filter(me(req), repo.changeCandidates({ staff: true }).features.map((f) => f.properties), (c) => c.commune_code).sort((a, b) => b.area_ha - a.area_ha),
     scopeLabel: scopeLib.label(me(req), Object.fromEntries(repo.communes().map((c) => [c.code, c.fullName]))),
-    HS: repo.HOTSPOT_STATUS, CS: repo.CANDIDATE_STATUS, DS: alerts.DANGER_STATUS, users: store.all('users').filter((u) => u.active),
+    candidateFilter: scopeLib.candidateFilter, HS: repo.HOTSPOT_STATUS, CS: repo.CANDIDATE_STATUS, DS: alerts.DANGER_STATUS, users: store.all('users').filter((u) => u.active),
     filter: req.query, SOURCES: firepoints.SOURCES, form: req.session.fpForm || {},
   });
   delete req.session.fpForm;

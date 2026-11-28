@@ -13,8 +13,9 @@
     <div class="card-b" style="padding:8px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)">
       <label class="check" style="margin:0"><input type="radio" name="zbm" value="satellite" checked> Ảnh nền vệ tinh</label>
       <label class="check" style="margin:0"><input type="radio" name="zbm" value="streets"> Đường phố</label>
-      <% overlays.forEach(o => { %><label class="check" style="margin:0" title="<%= o.title %>"><input type="checkbox" data-zov="<%= o.id %>"> <%= o.short %></label><% }) %>
-      <label class="check" style="margin:0"><input type="checkbox" id="z-cands"> Vùng nghi vấn tự động</label>
+      <% overlays.forEach(o => { %><label class="check" style="margin:0" title="<%= o.source || '' %>"><input type="checkbox" data-zov="<%= o.id %>" data-name="<%= o.short %>"> <%= o.short %></label><% }) %>
+      <% const candName = candInfo.periods.length ? `Vùng nghi vấn tự động – kỳ ${candInfo.periods.join(', ')}${candInfo.baseline ? ` so với cùng kỳ ${candInfo.baseline}` : ''} (${candInfo.n} vùng)` : 'Vùng nghi vấn tự động (chưa có kỳ phân tích nào)'; %>
+      <label class="check" style="margin:0"><input type="checkbox" id="z-cands" data-name="<%= candName %>" <%= candInfo.periods.length ? '' : 'disabled' %>> <%= candName %></label>
       <span class="src" id="z-hint" style="margin-left:auto"></span>
     </div>
     <div class="map-shell" style="height:600px;border-radius:0 0 10px 10px"><div id="map" class="map"></div></div>
@@ -27,7 +28,7 @@
         <p class="src" style="margin:0 0 8px" id="z-info"></p>
         <label class="field"><span>Tên vùng *</span><input class="input" name="title" required maxlength="200" placeholder="Ví dụ: Nghi mất rừng tiểu khu 123, xã …"></label>
         <label class="field"><span>Loại</span><select class="input" name="kind"><% Object.entries(KINDS).forEach(([k, v]) => { %><option value="<%= k %>"><%= v %></option><% }) %></select></label>
-        <label class="field"><span>Ảnh/nguồn dùng để khoanh</span><input class="input" name="source_image" maxlength="200" placeholder="Ví dụ: Sentinel-2 tháng 10/2026"></label>
+        <label class="field"><span>Ảnh/nguồn dùng để khoanh</span><input class="input" name="source_image" maxlength="200" placeholder="Tự điền theo các lớp đang bật trên bản đồ"><span class="src">Tự điền theo lớp ảnh đang bật (kèm thời gian của ảnh); chỉ sửa khi khoanh theo nguồn khác, ví dụ ảnh bay chụp, tin báo.</span></label>
         <label class="field"><span>Ghi chú</span><textarea class="input" name="note" rows="2" maxlength="1000"></textarea></label>
         <button class="btn btn-primary"><%- ic('check-lg') %> Lưu vùng</button>
       </form>
@@ -125,6 +126,13 @@
   document.querySelectorAll('input[name=zbm]').forEach((r) => r.addEventListener('change', () => v.setBasemap(r.value)));
   document.querySelectorAll('[data-zov]').forEach((c) => c.addEventListener('change', () => v.setVisible(`ov-${c.dataset.zov}`, c.checked)));
   document.getElementById('z-cands').addEventListener('change', (e) => v.setVisible('cands', e.target.checked));
+  // Ô “Ảnh/nguồn” tự điền theo các lớp đang bật; người dùng đã tự gõ thì không ghi đè
+  const srcInput = document.querySelector('#z-form [name="source_image"]'); let autoSrc = '';
+  const syncSource = () => { if (!srcInput || (srcInput.value && srcInput.value !== autoSrc)) return;
+    const on = [...document.querySelectorAll('[data-zov]:checked, #z-cands:checked')].map((c) => c.dataset.name);
+    const base = document.querySelector('[name="zbm"]:checked');
+    autoSrc = (on.length ? on.join('; ') : (base && base.value === 'satellite' ? 'Ảnh nền vệ tinh Mapbox/Maxar (không rõ ngày chụp)' : '')).slice(0, 200); srcInput.value = autoSrc; };
+  document.querySelectorAll('[data-zov], #z-cands, [name="zbm"]').forEach((c) => c.addEventListener('change', syncSource)); syncSource();
 
   // diện tích gần đúng trên mặt cầu
   const area = (ring) => { let a = 0; for (let i = 0; i < ring.length - 1; i++) a += ((ring[i + 1][0] - ring[i][0]) * Math.PI / 180) * (2 + Math.sin(ring[i][1] * Math.PI / 180) + Math.sin(ring[i + 1][1] * Math.PI / 180)); return Math.abs(a * 6378137 * 6378137 / 2) / 1e4; };
