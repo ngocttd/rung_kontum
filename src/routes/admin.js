@@ -362,7 +362,8 @@ r.post('/phan-tich/tu-dong/cong-bo', requirePerm('analysis.publish'), (req, res)
   return res.redirect('/quan-tri/phan-tich#bien-dong');
 });
 r.post('/phan-tich/chay', requirePerm('jobs.run'), async (req, res) => {
-  try { const j = await jobs.run(req.body.key, me(req)); store.audit(me(req), 'job.run', req.body.key); flash(req, 'ok', `Đã bắt đầu: ${j.title}`); return res.redirect(`/quan-tri/phan-tich?job=${j.id}`); }
+  try { const def = jobs.JOBS[req.body.key]; const params = def && def.params ? Object.fromEntries(def.params.map((p) => [p.key, req.body[`p_${req.body.key}_${p.key}`]])) : null;
+    const j = await jobs.run(req.body.key, me(req), { params }); store.audit(me(req), 'job.run', req.body.key, j.params || undefined); flash(req, 'ok', `Đã bắt đầu: ${j.title}`); return res.redirect(`/quan-tri/phan-tich?job=${j.id}`); }
   catch (e) { flash(req, 'error', e.message); return res.redirect('/quan-tri/phan-tich'); }
 });
 r.post('/phan-tich/lich', requirePerm('jobs.run'), (req, res) => {

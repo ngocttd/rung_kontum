@@ -138,7 +138,7 @@ async function full({ mapLayers, overlays = repo.overlays() } = {}, L = labels()
     const o = ov[id];
     let t = title;
     if (id === 'change-latest') t = o && o.window ? `Biến động NDVI ${String(o.window).split(' ')[0].replace(/^(\d{4})-(\d{2})\.\.(\d{2})$/, '$2–$3/$1')}` : 'Biến động NDVI mới nhất';
-    if (id === 's2-latest') t = o && o.month ? `Ảnh Sentinel-2 mới nhất ${o.month.slice(5)}/${o.month.slice(0, 4)}` : 'Ảnh Sentinel-2 mới nhất';
+    if (id === 's2-latest') t = o && o.month ? `Ảnh Sentinel-2 tháng ${o.month.slice(5)}/${o.month.slice(0, 4)}${o.period ? ` (tổ hợp ${o.period}` : ' (tổ hợp cả tháng'}${o.resolution ? `, ${o.resolution})` : ')'}` : 'Ảnh Sentinel-2 mới nhất';
     if (id === 'ndvi-latest') t = o && o.month ? `NDVI tháng mới nhất ${o.month.slice(5)}/${o.month.slice(0, 4)}` : 'NDVI tháng mới nhất';
     items.push({ id, kind, group, title: t || (o && o.title) || id, icon, info: info || (o ? `${o.title} – ${o.source}. ${o.meaning || ''}${o.resolution ? ` (${o.resolution})` : ''}` : ''),
       default_on: Boolean(opts.on), on_forest: Boolean(opts.forest), hidden: false, sort: (order += 10), source: 'system', deletable: false });

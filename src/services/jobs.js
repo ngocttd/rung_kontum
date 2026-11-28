@@ -21,10 +21,24 @@ const JOBS = {
   },
   'forest-change': {
     title: 'Ảnh Sentinel-2 tháng mới → phân tích biến động rừng → công bố lớp bản đồ; dự báo nguy cơ mất rừng',
-    steps: [{ script: 'collect_monitoring_series.py', optional: true, timeout: 120 }, { script: 'build_forest_change.py', timeout: 120 }, { script: 'collect_dynamic_world.py', optional: true, timeout: 60 }, { script: 'landcover_series.py', args: ['build'], optional: true }, { script: 'build_latest_overlay.py' }, { script: 'sentinel_export.py', args: ['display', '20'], optional: true, timeout: 60 }, { script: 'build_env_layers.py' }, { script: 'to_webp.cjs' }],
+    steps: [{ script: 'collect_monitoring_series.py', optional: true, timeout: 120 }, { script: 'build_forest_change.py', timeout: 120 }, { script: 'collect_dynamic_world.py', optional: true, timeout: 60 }, { script: 'landcover_series.py', args: ['build'], optional: true }, { script: 'build_latest_overlay.py' }, { script: 'sentinel_export.py', args: ['display', '10'], optional: true, timeout: 120 }, { script: 'build_env_layers.py' }, { script: 'to_webp.cjs' }],
     // ảnh quang học hay bị mây: không đặt chu kỳ ngày/tuần; chạy theo lịch tháng/quý khi ảnh tổng hợp kỳ trước đã đủ
     db: ['change'], every: 720, periods: [720, 2160], calendar: { day: 5, hour: 2 },
-    note: 'Tải ảnh Sentinel-2 tháng mới (GEE), phân tích biến động NDVI/NBR cho mọi kỳ có ≥ 2 tháng ảnh so với cùng kỳ 1–2 năm trước, xuất vùng nghi vấn + lớp “Biến động NDVI” lên Bản đồ WebGIS. Ảnh hay bị mây nên chạy theo tháng/quý (ngày 5, 02:00)',
+    note: 'Mặc định CHỈ tải bổ sung ảnh tổ hợp của các tháng trọn vẹn còn thiếu (thường là tháng vừa kết thúc; tháng đang diễn ra không tải vì chưa đủ ảnh), rồi phân tích biến động NDVI/NBR cho mọi kỳ có ≥ 2 tháng ảnh so với cùng kỳ 1–2 năm trước, xuất vùng nghi vấn + lớp “Biến động NDVI” và dựng lại lớp ảnh Sentinel-2 tháng mới nhất trên Bản đồ. Ảnh hay bị mây nên chạy theo tháng/quý (ngày 5, 02:00). Khi chạy tay có thể chọn lại khoảng tháng, độ phủ mây, độ phân giải lớp hiển thị ở “Tuỳ chọn khi chạy tay”.',
+    // tuỳ chọn khi chạy tay → biến môi trường cho các bước (để trống = mặc định như lịch tự động)
+    params: [
+      { key: 'from', env: 'S2_FROM', label: 'Tải lại từ tháng', type: 'month', hint: 'để trống: chỉ tải tháng còn thiếu' },
+      { key: 'to', env: 'S2_TO', label: 'đến tháng', type: 'month', hint: 'để trống: bằng “từ tháng”' },
+      { key: 'cloud', env: 'S2_CLOUD', label: 'Độ phủ mây tối đa của cảnh (%)', type: 'number', min: 5, max: 100, def: 70, hint: 'mặc định 70; thấp hơn thì ảnh sạch hơn nhưng dễ thiếu cảnh' },
+      { key: 'res', env: 'S2_DISPLAY_RES', label: 'Độ phân giải lớp hiển thị', type: 'select', options: [['10', '10 m (nét nhất, 30–60 phút)'], ['20', '20 m (nhanh hơn ~4 lần)']], def: '10' },
+    ],
+    paramNote: 'Chuỗi ảnh dùng cho phân tích biến động luôn là tổ hợp tháng 6 kênh ở 100 m (cố định để các tháng so sánh được với nhau); độ phân giải chọn ở đây áp dụng cho lớp ảnh hiển thị trên Bản đồ. Khoảng tháng chỉ nhận tháng đã kết thúc, từ 01/2024. Cần ảnh 10–60 m theo ngày/xã/vùng khoanh: dùng Ảnh vệ tinh › “Tìm và tải ảnh Sentinel-2”.',
+    outputs: [
+      ['Ảnh tổ hợp tháng để phân tích (GeoTIFF 6 kênh + số lần quan sát, 100 m)', 'data/collected/monitoring-series/sentinel-<năm>-<tháng>-100m.tif', 'Quản trị › Ảnh vệ tinh; trang So sánh ảnh'],
+      ['Vùng nghi vấn biến động, thống kê theo xã', 'data/processed, data/web và bảng PostGIS (nhóm change)', 'Quản trị › Phân tích › “Kết quả chờ công bố”; sau khi công bố: Cảnh báo cháy & biến động, Bản đồ'],
+      ['Lớp ảnh Sentinel-2 tháng mới nhất (ô ảnh 10/20 m)', 'public/tiles/s2-latest (ảnh xem nhanh: public/generated/overlays)', 'Bản đồ › lớp “Ảnh Sentinel-2 tháng …”'],
+      ['NDVI, NDMI tháng mới nhất; lớp phủ Dynamic World năm mới', 'public/generated/overlays; data/collected/dynamic-world', 'Bản đồ; Tài nguyên rừng › Lớp phủ'],
+    ],
   },
   'web-data': {
     title: 'Dựng lại lớp ảnh bản đồ, ranh giới và danh mục tài liệu',
@@ -41,11 +55,11 @@ const SCHED_FILE = path.join(ROOT, 'storage', 'scheduler.json');
 let current = null;
 let child = null;
 
-function runStep(step, log) {
+function runStep(step, log, extraEnv) {
   return new Promise((resolve) => {
     const isNode = step.script.endsWith('.cjs');
     child = spawn(isNode ? process.execPath : python, [step.script, ...(step.args || [])], {
-      cwd: paths.scripts, env: { ...process.env, PYTHONIOENCODING: 'utf-8' }, windowsHide: true,
+      cwd: paths.scripts, env: { ...process.env, PYTHONIOENCODING: 'utf-8', ...(extraEnv || {}) }, windowsHide: true,
     });
     const onData = (b) => { log.push(...b.toString('utf8').split(/\r?\n/).filter(Boolean)); if (log.length > 400) log.splice(0, log.length - 400); };
     child.stdout.on('data', onData);
@@ -56,19 +70,43 @@ function runStep(step, log) {
   });
 }
 
-async function run(key, user, { trigger = 'manual' } = {}) {
+// Kiểm tra tuỳ chọn chạy tay theo khai báo `params` của tác vụ; trả { env, used } (used: để ghi nhật ký)
+function readParams(def, raw) {
+  const env = {}; const used = {};
+  if (!def.params || !raw) return { env, used };
+  const now = new Date(Date.now() + 7 * 3600e3); const curMonth = now.toISOString().slice(0, 7);
+  for (const p of def.params) {
+    const v = String(raw[p.key] === undefined || raw[p.key] === null ? '' : raw[p.key]).trim();
+    if (!v) continue;
+    if (p.type === 'month') {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) throw new Error(`${p.label}: tháng không hợp lệ.`);
+      if (v >= curMonth) throw new Error(`${p.label}: chỉ chọn được tháng đã kết thúc (trước ${curMonth.slice(5)}/${curMonth.slice(0, 4)}).`);
+      if (v < '2024-01') throw new Error(`${p.label}: chuỗi ảnh phân tích bắt đầu từ 01/2024.`);
+    } else if (p.type === 'number') {
+      const n = Number(v); if (!Number.isFinite(n) || n < p.min || n > p.max) throw new Error(`${p.label}: nhập số từ ${p.min} đến ${p.max}.`);
+    } else if (p.type === 'select' && !p.options.some((o) => o[0] === v)) throw new Error(`${p.label}: giá trị không hợp lệ.`);
+    env[p.env] = v; used[p.key] = v;
+  }
+  if (used.to && !used.from) throw new Error('Nhập “từ tháng” khi đã chọn “đến tháng”.');
+  if (used.from && used.to && used.to < used.from) throw new Error('“Đến tháng” phải sau hoặc bằng “từ tháng”.');
+  return { env, used };
+}
+
+async function run(key, user, { trigger = 'manual', params = null } = {}) {
   const def = JOBS[key];
   if (!def) throw new Error('Job không hợp lệ');
   if (current) throw new Error('Đang có job khác chạy');
-  const job = store.insert('jobs', { key, title: def.title, status: 'running', started_at: store.now(), by: user ? user.username : 'scheduler', trigger, log: [] });
+  const { env: stepEnv, used } = readParams(def, params);
+  const job = store.insert('jobs', { key, title: def.title, status: 'running', started_at: store.now(), by: user ? user.username : 'scheduler', trigger, params: Object.keys(used).length ? used : null, log: [] });
   current = job.id;
   (async () => {
     const log = [];
+    if (Object.keys(used).length) log.push(`Tuỳ chọn chạy tay: ${def.params.filter((p) => used[p.key]).map((p) => `${p.label} = ${used[p.key]}`).join('; ')}`);
     let ok = true; const warnings = [];
     const t0 = Date.now();
     for (const step of def.steps) {
       log.push(`$ ${step.script}`);
-      const code = await runStep(step, log);
+      const code = await runStep(step, log, stepEnv);
       store.update('jobs', job.id, { log: log.slice(-200) });
       if (code !== 0) {
         log.push(`! exit ${code}`);

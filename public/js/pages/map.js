@@ -87,6 +87,14 @@
     if (c.dataset.vector) v.setVisible(c.dataset.vector, c.checked);
     if (c.dataset.custom) v.setVisible(`custom-${c.dataset.custom}`, c.checked);
   });
+  const repBox = tree.querySelector('input[data-vector="reports"]');
+  if (repBox) {
+    const repLabel = tree.querySelector(`label[for="${repBox.id}"]`) || repBox.closest('.lt-item');
+    KT.fetchCached('/api/public/reports').then((r) => { const n = (r.items || []).filter((x) => x.lat !== null).length;
+      const sp = document.createElement('span'); sp.className = 'src'; sp.style.marginLeft = '4px'; sp.textContent = n ? `· ${n} hồ sơ` : '· chưa có hồ sơ công khai'; if (repLabel) repLabel.appendChild(sp);
+      repBox.addEventListener('change', () => { if (repBox.checked && !n) status.textContent = 'Chưa có phản ánh nào được cán bộ cho phép công khai nên lớp chưa có điểm để hiển thị.'; });
+    }).catch(() => {});
+  }
   v.onChoropleth = () => { renderDanger(); updateLegend(); };
   v.onBuilt = () => { if (v.choropleth === 'danger') renderDanger(); };
 

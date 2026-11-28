@@ -112,7 +112,7 @@ def build_image(cfg, geom):
     fail('Sản phẩm không hợp lệ (rgb, false, bands, ndvi).')
 
 
-def download(img, nb, dtype, res, geom, log=None, proj='EPSG:32648'):
+def download(img, nb, dtype, res, geom, log=None, proj='EPSG:32648', max_px=MAX_PX):
     """Tải theo mảnh trên lưới UTM 48N căn theo bội số độ phân giải; trả về (mảng [nb,H,W], transform)."""
     g = transform_geom('EPSG:4326', UTM, geom)
     xs, ys = [], []
@@ -123,7 +123,7 @@ def download(img, nb, dtype, res, geom, log=None, proj='EPSG:32648'):
     walk(g['coordinates'])
     x0 = math.floor(min(xs) / res) * res; y1 = math.ceil(max(ys) / res) * res
     W = int(math.ceil((max(xs) - x0) / res)); H = int(math.ceil((y1 - min(ys)) / res))
-    if W * H > MAX_PX: fail(f'Vùng quá lớn ở {res} m ({W * H / 1e6:.0f} triệu điểm ảnh, tối đa {MAX_PX / 1e6:.0f}) – chọn độ phân giải thô hơn hoặc tải theo xã.')
+    if W * H > max_px: fail(f'Vùng quá lớn ở {res} m ({W * H / 1e6:.0f} triệu điểm ảnh, tối đa {MAX_PX / 1e6:.0f}) – chọn độ phân giải thô hơn hoặc tải theo xã.')
     bpp = nb * np.dtype(dtype).itemsize
     side = 2048 if bpp <= 4 else 1024
     arr = np.zeros((nb, H, W), dtype=dtype)
@@ -201,14 +201,17 @@ def display(res=20):
     if not cur or not cur.get('month'): fail('Chưa có lớp s2-latest (chạy build_latest_overlay.py trước).')
     month = cur['month']; y, m = int(month[:4]), int(month[5:7])
     tdir = ROOT / 'public/tiles/s2-latest'; stamp = tdir / 'month.json'
+    # tuỳ chọn khi chạy tay tác vụ (trang Phân tích): S2_DISPLAY_RES (10|20 m), S2_CLOUD (% mây tối đa của cảnh)
+    if os.environ.get('S2_DISPLAY_RES') in ('10', '20'): res = int(os.environ['S2_DISPLAY_RES'])
+    cloud = float(os.environ.get('S2_CLOUD') or 70)
     zmax = 14 if res <= 10 else 13
     info = json.loads(stamp.read_text()) if stamp.exists() else {}
-    if info.get('month') != month or info.get('resolution') != res:
+    if info.get('month') != month or info.get('resolution') != res or float(info.get('cloud', 70)) != cloud:
         init()
         last = (datetime.date(y + 1, 1, 1) if m == 12 else datetime.date(y, m + 1, 1)) - datetime.timedelta(days=1)
-        cfg = {'from': f'{month}-01', 'to': str(last), 'cloud': 70, 'product': 'rgb', 'mode': 'median'}
+        cfg = {'from': f'{month}-01', 'to': str(last), 'cloud': cloud, 'product': 'rgb', 'mode': 'median'}
         img, nb, dtype, nodata, bands, n = build_image(cfg, PROV)
-        arr, T, inside = download(img, nb, dtype, res, PROV, lambda s: print(s, flush=True))
+        arr, T, inside = download(img, nb, dtype, res, PROV, lambda s: print(s, flush=True), max_px=250e6)  # lớp hiển thị cả vùng: cho phép 10 m (~100 triệu điểm ảnh)
         arr[:, ~inside] = 0
         import shutil
         if tdir.exists(): shutil.rmtree(tdir)
@@ -234,12 +237,14 @@ def display(res=20):
         if not WEBP:  # Pillow không có WebP: chuyển bằng sharp (Node.js)
             import subprocess
             subprocess.run(['node', str(ROOT / 'scripts/tiles_to_webp.cjs'), str(tdir)], check=True, cwd=str(ROOT))
-        info = dict(month=month, resolution=res, scenes=n, tiles=count, minzoom=8, maxzoom=zmax, bounds=[round(W, 5), round(S, 5), round(E, 5), round(N, 5)], built_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+        info = dict(month=month, resolution=res, cloud=cloud, scenes=n, period=f"01–{last.day:02d}/{m:02d}/{y}", tiles=count, minzoom=8, maxzoom=zmax, bounds=[round(W, 5), round(S, 5), round(E, 5), round(N, 5)], built_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
         stamp.write_text(json.dumps(info))
         print(f'{count} ô ảnh {res} m, tháng {month}', flush=True)
     # ghi vào danh mục lớp (build_latest_overlay.py ghi lại mục s2-latest mỗi lần chạy nên luôn gắn lại phần ô ảnh)
     cur['tiles'] = dict(url=f"/tiles/s2-latest/{{z}}/{{x}}/{{y}}.webp?v={month}", minzoom=info['minzoom'], maxzoom=info['maxzoom'], bounds=info['bounds'])
-    cur['photo'] = True; cur['resolution'] = f"{info['resolution']} m"
+    cur['photo'] = True; cur['resolution'] = f"{info['resolution']} m"; cur['period'] = info.get('period'); cur['scenes'] = info.get('scenes')
+    cur['title'] = f"Sentinel-2 màu tự nhiên – tổ hợp không mây tháng {month[5:]}/{month[:4]} ({info.get('period') or ''}, {info.get('scenes') or '?'} cảnh, {info['resolution']} m)"
+    cur['meaning'] = 'Trung vị các cảnh Sentinel-2 chụp trong tháng sau khi lọc mây (SCL); vùng trống là mây cả tháng. Tháng đang diễn ra chưa đủ ảnh nên lớp dùng tháng trọn gần nhất.'
     cur['source'] = 'Copernicus Sentinel-2 SR (GEE), median tháng, lọc mây SCL'
     ov_p.write_text(json.dumps(ovs, ensure_ascii=False, indent=1), encoding='utf-8')
     out_json(dict(ok=True, month=month, resolution=info['resolution'], tiles=info['tiles']))
