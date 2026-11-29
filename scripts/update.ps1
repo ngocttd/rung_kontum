@@ -13,6 +13,7 @@ param(
   [string]$Service = 'WebGISKonTum',
   [string]$DataTar = '',
   [switch]$SkipBackup,
+  [switch]$UseRepoData, # dùng dữ liệu hiển thị đi kèm git (ô ảnh Sentinel-2, ảnh lớp, danh mục lớp) thay cho bản máy chủ đang có
   [switch]$Landcover,   # tính lại chuỗi lớp phủ Dynamic World (tự chạy khi VPS chưa có data\web\landcover-series.json)
   [switch]$AutoGeoref   # chạy lại tự định vị ảnh bản đồ toàn tỉnh (cần khi nâng cấp lên bản 11/11/2026)
 )
@@ -36,6 +37,17 @@ try {
   Step "Dừng dịch vụ $Service"
   nssm stop $Service | Out-Null
 
+  # Dữ liệu hiển thị (ô ảnh Sentinel-2 10 m, ảnh lớp bản đồ, danh mục lớp, vùng biến động) có trong git để máy chủ mới có ngay,
+  # nhưng máy chủ đang chạy tự dựng lại chúng theo lịch nên bản trên máy chủ thường MỚI HƠN bản trong git.
+  # Mặc định: giữ bản của máy chủ qua lần cập nhật. -UseRepoData: lấy bản trong git (lần cài đầu, hoặc khi chủ động gửi dữ liệu mới).
+  $GenDirs = @('public\generated', 'public\tiles\s2-latest', 'data\web')
+  $GenKeep = Join-Path $env:TEMP ("kt-gen-" + (Get-Date -Format 'yyyyMMddHHmmss'))
+  $HasGen = (Test-Path (Join-Path $App 'data\web\overlays.json'))
+  if ($HasGen -and -not $UseRepoData) {
+    Step 'Giữ lại dữ liệu hiển thị do máy chủ tự dựng'
+    foreach ($d in $GenDirs) { $src = Join-Path $App $d; if (Test-Path $src) { robocopy $src (Join-Path $GenKeep $d) /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
+  } elseif ($UseRepoData) { Write-Host 'Dùng dữ liệu hiển thị đi kèm git (-UseRepoData): bản trên máy chủ sẽ được thay.' -ForegroundColor Yellow }
+
   Step 'Lấy mã nguồn mới từ git'
   if (-not (Test-Path (Join-Path $App '.git'))) {
     Run git @('init', '-b', $Branch)
@@ -44,12 +56,17 @@ try {
     # chỉ ghi đè tệp có trên git; .env, .secrets\, data\, storage\, .venv\, node_modules\ giữ nguyên
     Run git @('reset', '--hard', "origin/$Branch")
   } else {
-    $dirty = git status --porcelain --untracked-files=no
+    $dirty = git status --porcelain --untracked-files=no | Where-Object { $_ -notmatch ' (public/generated/|public/tiles/s2-latest/|data/web/)' }
     if ($dirty) { Write-Warning "Có tệp mã nguồn bị sửa trực tiếp trên máy chủ (sẽ bị thay bằng bản trên git):`n$dirty" }
     Run git @('fetch', 'origin', $Branch)
     Run git @('reset', '--hard', "origin/$Branch")
   }
   git log -1 --format='Phiên bản: %h %ad %s' --date=format:'%d/%m/%Y %H:%M'
+  if (Test-Path $GenKeep) {
+    foreach ($d in $GenDirs) { $b = Join-Path $GenKeep $d; if (Test-Path $b) { robocopy $b (Join-Path $App $d) /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
+    Remove-Item $GenKeep -Recurse -Force -Confirm:$false
+    Write-Host 'Đã giữ dữ liệu hiển thị của máy chủ (muốn lấy bản trong git: chạy lại với -UseRepoData).'
+  }
 
   if ($DataTar) {
     Step "Bung gói dữ liệu $DataTar"

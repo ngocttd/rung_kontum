@@ -1,0 +1,2543 @@
+[
+ {
+  "id": "s2-latest",
+  "url": "/generated/overlays/s2-latest.webp",
+  "title": "Sentinel-2 màu tự nhiên – ghép cảnh rõ nhất tháng 10/2026 (01–31/10/2026, 41 cảnh, 10 m)",
+  "month": "2026-10",
+  "source": "Copernicus Sentinel-2 SR (GEE), ghép cảnh rõ nhất trong tháng, lọc mây SCL + Cloud Score+",
+  "meaning": "Ghép từ các cảnh Sentinel-2 chụp trong tháng: mỗi điểm lấy từ cảnh ít mây nhất còn quan sát được tại đó (lọc mây SCL + Cloud Score+), giữ nguyên độ nét 10 m; vùng trống là mây cả tháng. Ranh ghép giữa các ngày chụp có thể hơi lệch màu. Tháng đang diễn ra chưa đủ ảnh nên lớp dùng tháng trọn gần nhất.",
+  "resolution": "10 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "valid_fraction": 0.998,
+  "tiles": {
+   "url": "/tiles/s2-latest/{z}/{x}/{y}.webp?v=2026-10",
+   "minzoom": 8,
+   "maxzoom": 14,
+   "bounds": [
+    107.3305,
+    13.90638,
+    108.56037,
+    15.42079
+   ]
+  },
+  "photo": true,
+  "period": "01–31/10/2026",
+  "scenes": 41
+ },
+ {
+  "id": "s2-2025-dry-true",
+  "url": "/generated/overlays/s2-2025-dry-true.webp",
+  "title": "Sentinel-2 màu tự nhiên mùa khô (01–04/2025)",
+  "source": "Copernicus Sentinel-2 SR (GEE), tổ hợp median, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "legend": null,
+  "resolution": "hiển thị ~60 m (nguồn 10–20 m, lưới xuất 30 m)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "s2-2025-dry-false",
+  "url": "/generated/overlays/s2-2025-dry-false.webp",
+  "title": "Sentinel-2 giả màu hồng ngoại mùa khô (01–04/2025)",
+  "source": "Copernicus Sentinel-2 SR (GEE), tổ hợp median, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "legend": null,
+  "resolution": "hiển thị ~60 m (nguồn 10–20 m, lưới xuất 30 m)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "s2-2025-wet-true",
+  "url": "/generated/overlays/s2-2025-wet-true.webp",
+  "title": "Sentinel-2 màu tự nhiên mùa mưa (06–10/2025)",
+  "source": "Copernicus Sentinel-2 SR (GEE), tổ hợp median, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "legend": null,
+  "resolution": "hiển thị ~60 m (nguồn 10–20 m, lưới xuất 30 m)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "s2-2025-wet-false",
+  "url": "/generated/overlays/s2-2025-wet-false.webp",
+  "title": "Sentinel-2 giả màu hồng ngoại mùa mưa (06–10/2025)",
+  "source": "Copernicus Sentinel-2 SR (GEE), tổ hợp median, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "legend": null,
+  "resolution": "hiển thị ~60 m (nguồn 10–20 m, lưới xuất 30 m)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "ndvi-2024-dry",
+  "url": "/generated/overlays/ndvi-2024-dry.webp",
+  "title": "NDVI mùa khô 2024",
+  "source": "Sentinel-2 (GEE) – NDVI tính bằng Python, lưới 100 m",
+  "meaning": "Chỉ số thực vật; NDVI giảm mùa khô ở rừng rụng lá không phải mất rừng",
+  "legend": [
+   {
+    "value": -0.1,
+    "color": "#a50026"
+   },
+   {
+    "value": 0.2,
+    "color": "#f46d43"
+   },
+   {
+    "value": 0.4,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0.6,
+    "color": "#a6d96a"
+   },
+   {
+    "value": 0.8,
+    "color": "#1a9850"
+   },
+   {
+    "value": 0.9,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "ndvi-2024-wet",
+  "url": "/generated/overlays/ndvi-2024-wet.webp",
+  "title": "NDVI mùa mưa 2024",
+  "source": "Sentinel-2 (GEE) – NDVI tính bằng Python, lưới 100 m",
+  "meaning": "Chỉ số thực vật; NDVI giảm mùa khô ở rừng rụng lá không phải mất rừng",
+  "legend": [
+   {
+    "value": -0.1,
+    "color": "#a50026"
+   },
+   {
+    "value": 0.2,
+    "color": "#f46d43"
+   },
+   {
+    "value": 0.4,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0.6,
+    "color": "#a6d96a"
+   },
+   {
+    "value": 0.8,
+    "color": "#1a9850"
+   },
+   {
+    "value": 0.9,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "ndvi-2025-dry",
+  "url": "/generated/overlays/ndvi-2025-dry.webp",
+  "title": "NDVI mùa khô 2025",
+  "source": "Sentinel-2 (GEE) – NDVI tính bằng Python, lưới 100 m",
+  "meaning": "Chỉ số thực vật; NDVI giảm mùa khô ở rừng rụng lá không phải mất rừng",
+  "legend": [
+   {
+    "value": -0.1,
+    "color": "#a50026"
+   },
+   {
+    "value": 0.2,
+    "color": "#f46d43"
+   },
+   {
+    "value": 0.4,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0.6,
+    "color": "#a6d96a"
+   },
+   {
+    "value": 0.8,
+    "color": "#1a9850"
+   },
+   {
+    "value": 0.9,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "ndvi-2025-wet",
+  "url": "/generated/overlays/ndvi-2025-wet.webp",
+  "title": "NDVI mùa mưa 2025",
+  "source": "Sentinel-2 (GEE) – NDVI tính bằng Python, lưới 100 m",
+  "meaning": "Chỉ số thực vật; NDVI giảm mùa khô ở rừng rụng lá không phải mất rừng",
+  "legend": [
+   {
+    "value": -0.1,
+    "color": "#a50026"
+   },
+   {
+    "value": 0.2,
+    "color": "#f46d43"
+   },
+   {
+    "value": 0.4,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0.6,
+    "color": "#a6d96a"
+   },
+   {
+    "value": 0.8,
+    "color": "#1a9850"
+   },
+   {
+    "value": 0.9,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "worldcover-2021",
+  "url": "/generated/overlays/worldcover-2021.webp",
+  "title": "Lớp phủ đất ESA WorldCover 2021",
+  "source": "ESA WorldCover 2021 v200 (CC BY 4.0)",
+  "meaning": "Lớp phủ tham khảo; “cây gỗ” không đồng nhất với rừng pháp lý",
+  "legend": [
+   {
+    "value": 10,
+    "label": "Cây gỗ",
+    "color": "#006400"
+   },
+   {
+    "value": 20,
+    "label": "Cây bụi",
+    "color": "#ffbb22"
+   },
+   {
+    "value": 30,
+    "label": "Cỏ",
+    "color": "#ffff4c"
+   },
+   {
+    "value": 40,
+    "label": "Đất trồng trọt",
+    "color": "#f096ff"
+   },
+   {
+    "value": 50,
+    "label": "Xây dựng",
+    "color": "#fa0000"
+   },
+   {
+    "value": 60,
+    "label": "Đất trống/thưa",
+    "color": "#b4b4b4"
+   },
+   {
+    "value": 80,
+    "label": "Mặt nước",
+    "color": "#0064c8"
+   },
+   {
+    "value": 90,
+    "label": "Đất ngập nước",
+    "color": "#0096a0"
+   }
+  ],
+  "resolution": "10 m (hiển thị ~30 m)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dem-2024",
+  "url": "/generated/overlays/dem-2024.webp",
+  "title": "Địa hình Copernicus DEM GLO-30 (2024_1)",
+  "source": "Copernicus DEM GLO-30 © DLR/Airbus, cung cấp bởi ESA/EU",
+  "meaning": "Mô hình bề mặt (DSM), có cả tán cây/công trình",
+  "legend": [
+   {
+    "value": 200,
+    "color": "#2c7f3f"
+   },
+   {
+    "value": 500,
+    "color": "#8fbf5a"
+   },
+   {
+    "value": 800,
+    "color": "#e8d98a"
+   },
+   {
+    "value": 1200,
+    "color": "#c99a5b"
+   },
+   {
+    "value": 1700,
+    "color": "#9b6a4b"
+   },
+   {
+    "value": 2200,
+    "color": "#f2f2f2"
+   }
+  ],
+  "resolution": "30 m (hiển thị ~70 m)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "hansen-loss",
+  "url": "/generated/overlays/hansen-loss.webp",
+  "title": "Mất tán cây 2001–2025 (Hansen GFC v1.13)",
+  "source": "Hansen/UMD/Google/USGS/NASA – CC BY 4.0",
+  "meaning": "Mất tán cây mọi nguyên nhân (gồm khai thác rừng trồng); không đồng nhất với mất rừng pháp lý",
+  "legend": [
+   {
+    "value": 2001,
+    "color": "#fde68a"
+   },
+   {
+    "value": 2008,
+    "color": "#fb923c"
+   },
+   {
+    "value": 2016,
+    "color": "#e11d48"
+   },
+   {
+    "value": 2025,
+    "color": "#7e1d6b"
+   }
+  ],
+  "resolution": "30 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "forest-loss-risk",
+  "url": "/generated/overlays/forest-loss-risk.webp",
+  "title": "Dự báo nguy cơ mất rừng 2026–2027",
+  "source": "Mô hình Random Forest của hệ thống (Hansen GFC, DEM, WorldCover)",
+  "meaning": "Mô hình chưa được cơ quan chuyên môn phê duyệt; dùng để ưu tiên kiểm tra",
+  "legend": [
+   {
+    "value": 1,
+    "color": "#007b4b"
+   },
+   {
+    "value": 2,
+    "color": "#81cb1a"
+   },
+   {
+    "value": 3,
+    "color": "#ffd21f"
+   },
+   {
+    "value": 4,
+    "color": "#ff8a00"
+   },
+   {
+    "value": 5,
+    "color": "#f02d2d"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "change-latest",
+  "url": "/generated/overlays/change-latest.webp",
+  "title": "Biến động NDVI 07–09/2026 so với cùng kỳ 2024–2025",
+  "source": "Copernicus Sentinel-2 SR (GEE), median tháng 100 m – phân tích Python",
+  "meaning": "Chênh lệch NDVI so với giá trị thấp hơn của cùng kỳ các năm trước, chỉ trong rừng còn đến 2024. Đỏ = giảm (nghi vấn mất/suy giảm rừng, cần xác minh), xanh = tăng. Mùa mưa.",
+  "legend": [
+   {
+    "value": -0.3,
+    "color": "#a50026"
+   },
+   {
+    "value": -0.15,
+    "color": "#f46d43"
+   },
+   {
+    "value": -0.05,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0,
+    "color": "#f7f7f7"
+   },
+   {
+    "value": 0.05,
+    "color": "#d9ef8b"
+   },
+   {
+    "value": 0.15,
+    "color": "#66bd63"
+   },
+   {
+    "value": 0.3,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "window": "2026-07..09 so với cùng kỳ 2024–2025",
+  "valid_fraction": 0.889,
+  "group": "change"
+ },
+ {
+  "id": "lc-1991",
+  "url": "/generated/overlays/lc-1991.webp",
+  "title": "Lớp phủ năm 1991 (dữ liệu dự án)",
+  "source": "Bản đồ lớp phủ tỉnh Kon Tum từ ảnh vệ tinh – dữ liệu thực tế dự án (Data_thuc_te)",
+  "meaning": "Phân loại 7 lớp phủ từ ảnh vệ tinh, 15 m; lớp “Rừng” là lớp phủ, chưa phải hiện trạng rừng pháp lý",
+  "resolution": "15 m (hiển thị ~45 m)",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Rừng",
+    "color": "#267300"
+   },
+   {
+    "value": 2,
+    "label": "Cây bụi",
+    "color": "#737300"
+   },
+   {
+    "value": 3,
+    "label": "Đất nông nghiệp",
+    "color": "#734c00"
+   },
+   {
+    "value": 4,
+    "label": "Dân cư",
+    "color": "#730000"
+   },
+   {
+    "value": 5,
+    "label": "Mặt nước",
+    "color": "#002673"
+   },
+   {
+    "value": 6,
+    "label": "Thực vật ngập nước",
+    "color": "#73004c"
+   },
+   {
+    "value": 7,
+    "label": "Đất trống",
+    "color": "#00734c"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "landcover",
+  "year": 1991
+ },
+ {
+  "id": "lc-2014",
+  "url": "/generated/overlays/lc-2014.webp",
+  "title": "Lớp phủ năm 2014 (dữ liệu dự án)",
+  "source": "Bản đồ lớp phủ tỉnh Kon Tum từ ảnh vệ tinh – dữ liệu thực tế dự án (Data_thuc_te)",
+  "meaning": "Phân loại 7 lớp phủ từ ảnh vệ tinh, 15 m; lớp “Rừng” là lớp phủ, chưa phải hiện trạng rừng pháp lý",
+  "resolution": "15 m (hiển thị ~45 m)",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Rừng",
+    "color": "#267300"
+   },
+   {
+    "value": 2,
+    "label": "Cây bụi",
+    "color": "#737300"
+   },
+   {
+    "value": 3,
+    "label": "Đất nông nghiệp",
+    "color": "#734c00"
+   },
+   {
+    "value": 4,
+    "label": "Dân cư",
+    "color": "#730000"
+   },
+   {
+    "value": 5,
+    "label": "Mặt nước",
+    "color": "#002673"
+   },
+   {
+    "value": 6,
+    "label": "Thực vật ngập nước",
+    "color": "#73004c"
+   },
+   {
+    "value": 7,
+    "label": "Đất trống",
+    "color": "#00734c"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "landcover",
+  "year": 2014
+ },
+ {
+  "id": "lc-2023",
+  "url": "/generated/overlays/lc-2023.webp",
+  "title": "Lớp phủ năm 2023 (dữ liệu dự án)",
+  "source": "Bản đồ lớp phủ tỉnh Kon Tum từ ảnh vệ tinh – dữ liệu thực tế dự án (Data_thuc_te)",
+  "meaning": "Phân loại 7 lớp phủ từ ảnh vệ tinh, 15 m; lớp “Rừng” là lớp phủ, chưa phải hiện trạng rừng pháp lý",
+  "resolution": "15 m (hiển thị ~45 m)",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Rừng",
+    "color": "#267300"
+   },
+   {
+    "value": 2,
+    "label": "Cây bụi",
+    "color": "#737300"
+   },
+   {
+    "value": 3,
+    "label": "Đất nông nghiệp",
+    "color": "#734c00"
+   },
+   {
+    "value": 4,
+    "label": "Dân cư",
+    "color": "#730000"
+   },
+   {
+    "value": 5,
+    "label": "Mặt nước",
+    "color": "#002673"
+   },
+   {
+    "value": 6,
+    "label": "Thực vật ngập nước",
+    "color": "#73004c"
+   },
+   {
+    "value": 7,
+    "label": "Đất trống",
+    "color": "#00734c"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "landcover",
+  "year": 2023
+ },
+ {
+  "id": "lc-forest-change-1991-2023",
+  "url": "/generated/overlays/lc-forest-change-1991-2023.webp",
+  "title": "Biến động rừng 1991–2023 (dữ liệu dự án)",
+  "source": "So sánh lớp phủ 1991 và 2023 – dữ liệu thực tế dự án",
+  "meaning": "Mất rừng: rừng 1991 không còn là rừng năm 2023; tăng rừng: ngược lại. Theo lớp phủ, chưa phải kết luận pháp lý",
+  "resolution": "15 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Rừng ổn định",
+    "color": "#9fd39a"
+   },
+   {
+    "value": 2,
+    "label": "Mất rừng",
+    "color": "#e0322d"
+   },
+   {
+    "value": 3,
+    "label": "Tăng rừng",
+    "color": "#1677d2"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "landcover"
+ },
+ {
+  "id": "dw-2016",
+  "url": "/generated/overlays/dw-2016.webp",
+  "group": "landcover",
+  "year": 2016,
+  "title": "Lớp phủ năm 2016 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2017",
+  "url": "/generated/overlays/dw-2017.webp",
+  "group": "landcover",
+  "year": 2017,
+  "title": "Lớp phủ năm 2017 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2018",
+  "url": "/generated/overlays/dw-2018.webp",
+  "group": "landcover",
+  "year": 2018,
+  "title": "Lớp phủ năm 2018 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2019",
+  "url": "/generated/overlays/dw-2019.webp",
+  "group": "landcover",
+  "year": 2019,
+  "title": "Lớp phủ năm 2019 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2020",
+  "url": "/generated/overlays/dw-2020.webp",
+  "group": "landcover",
+  "year": 2020,
+  "title": "Lớp phủ năm 2020 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2021",
+  "url": "/generated/overlays/dw-2021.webp",
+  "group": "landcover",
+  "year": 2021,
+  "title": "Lớp phủ năm 2021 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2022",
+  "url": "/generated/overlays/dw-2022.webp",
+  "group": "landcover",
+  "year": 2022,
+  "title": "Lớp phủ năm 2022 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2023",
+  "url": "/generated/overlays/dw-2023.webp",
+  "group": "landcover",
+  "year": 2023,
+  "title": "Lớp phủ năm 2023 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2024",
+  "url": "/generated/overlays/dw-2024.webp",
+  "group": "landcover",
+  "year": 2024,
+  "title": "Lớp phủ năm 2024 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2025",
+  "url": "/generated/overlays/dw-2025.webp",
+  "group": "landcover",
+  "year": 2025,
+  "title": "Lớp phủ năm 2025 – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "dw-2026",
+  "url": "/generated/overlays/dw-2026.webp",
+  "group": "landcover",
+  "year": 2026,
+  "title": "Lớp phủ năm 2026 (tạm tính đến nay) – Dynamic World",
+  "source": "Google Dynamic World V1 (Sentinel-2, 10 m) – CC BY 4.0, lưới hiển thị 100 m",
+  "meaning": "Lớp phổ biến nhất trong năm của nhãn Dynamic World; “Cây gỗ” gồm rừng, rừng trồng và cây lâu năm",
+  "resolution": "100 m",
+  "legend": [
+   {
+    "value": 1,
+    "label": "Mặt nước",
+    "color": "#419bdf"
+   },
+   {
+    "value": 2,
+    "label": "Cây gỗ (rừng, cây lâu năm)",
+    "color": "#397d49"
+   },
+   {
+    "value": 3,
+    "label": "Cỏ",
+    "color": "#88b053"
+   },
+   {
+    "value": 4,
+    "label": "Thực vật ngập nước",
+    "color": "#7a87c6"
+   },
+   {
+    "value": 5,
+    "label": "Cây trồng nông nghiệp",
+    "color": "#e49635"
+   },
+   {
+    "value": 6,
+    "label": "Cây bụi",
+    "color": "#dfc35a"
+   },
+   {
+    "value": 7,
+    "label": "Xây dựng",
+    "color": "#c4281b"
+   },
+   {
+    "value": 8,
+    "label": "Đất trống",
+    "color": "#a59b8f"
+   }
+  ],
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ]
+ },
+ {
+  "id": "s2-2024-dry-true",
+  "url": "/generated/overlays/s2-2024-dry-true.webp",
+  "title": "Sentinel-2 màu tự nhiên mùa khô (01–04/2024)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 01–04/2024, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2024,
+  "season": "dry",
+  "period": "01–04/2024",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "s2-2024-dry-false",
+  "url": "/generated/overlays/s2-2024-dry-false.webp",
+  "title": "Sentinel-2 giả màu hồng ngoại mùa khô (01–04/2024)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 01–04/2024, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2024,
+  "season": "dry",
+  "period": "01–04/2024",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "s2-2024-wet-true",
+  "url": "/generated/overlays/s2-2024-wet-true.webp",
+  "title": "Sentinel-2 màu tự nhiên mùa mưa (06–10/2024)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 06–10/2024, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2024,
+  "season": "wet",
+  "period": "06–10/2024",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "s2-2024-wet-false",
+  "url": "/generated/overlays/s2-2024-wet-false.webp",
+  "title": "Sentinel-2 giả màu hồng ngoại mùa mưa (06–10/2024)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 06–10/2024, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2024,
+  "season": "wet",
+  "period": "06–10/2024",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "s2-2026-dry-true",
+  "url": "/generated/overlays/s2-2026-dry-true.webp",
+  "title": "Sentinel-2 màu tự nhiên mùa khô (01–04/2026)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 01–04/2026, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2026,
+  "season": "dry",
+  "period": "01–04/2026",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "s2-2026-dry-false",
+  "url": "/generated/overlays/s2-2026-dry-false.webp",
+  "title": "Sentinel-2 giả màu hồng ngoại mùa khô (01–04/2026)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 01–04/2026, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2026,
+  "season": "dry",
+  "period": "01–04/2026",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "ndvi-2026-dry",
+  "url": "/generated/overlays/ndvi-2026-dry.webp",
+  "title": "NDVI mùa khô 2026",
+  "source": "Sentinel-2 (GEE) – NDVI tính bằng Python từ trung vị ảnh tháng, lưới 100 m",
+  "meaning": "Chỉ số thực vật; NDVI giảm mùa khô ở rừng rụng lá không phải mất rừng",
+  "legend": [
+   {
+    "value": -0.1,
+    "color": "#a50026"
+   },
+   {
+    "value": 0.2,
+    "color": "#f46d43"
+   },
+   {
+    "value": 0.4,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0.6,
+    "color": "#a6d96a"
+   },
+   {
+    "value": 0.8,
+    "color": "#1a9850"
+   },
+   {
+    "value": 0.9,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2026,
+  "season": "dry",
+  "period": "01–04/2026",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "s2-2026-wet-true",
+  "url": "/generated/overlays/s2-2026-wet-true.webp",
+  "title": "Sentinel-2 màu tự nhiên mùa mưa (06–10/2026)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 06–10/2026, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2026,
+  "season": "wet",
+  "period": "06–10/2026",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "s2-2026-wet-false",
+  "url": "/generated/overlays/s2-2026-wet-false.webp",
+  "title": "Sentinel-2 giả màu hồng ngoại mùa mưa (06–10/2026)",
+  "source": "Copernicus Sentinel-2 SR (GEE) – trung vị các ảnh tổ hợp tháng 06–10/2026, xử lý Python",
+  "meaning": "Ảnh tổ hợp quan sát; không phải bản đồ phân loại rừng",
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2026,
+  "season": "wet",
+  "period": "06–10/2026",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "ndvi-2026-wet",
+  "url": "/generated/overlays/ndvi-2026-wet.webp",
+  "title": "NDVI mùa mưa 2026",
+  "source": "Sentinel-2 (GEE) – NDVI tính bằng Python từ trung vị ảnh tháng, lưới 100 m",
+  "meaning": "Chỉ số thực vật; NDVI giảm mùa khô ở rừng rụng lá không phải mất rừng",
+  "legend": [
+   {
+    "value": -0.1,
+    "color": "#a50026"
+   },
+   {
+    "value": 0.2,
+    "color": "#f46d43"
+   },
+   {
+    "value": 0.4,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0.6,
+    "color": "#a6d96a"
+   },
+   {
+    "value": 0.8,
+    "color": "#1a9850"
+   },
+   {
+    "value": 0.9,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "year": 2026,
+  "season": "wet",
+  "period": "06–10/2026",
+  "auto_seasonal": true,
+  "valid_fraction": 1.0
+ },
+ {
+  "id": "wx-fc-temp",
+  "url": "/generated/overlays/wx-fc-temp.webp",
+  "title": "Nhiệt độ cao nhất hôm nay 29/11",
+  "source": "Open-Meteo (CC BY 4.0) – dự báo ngày 29/11/2026 tại 40 điểm đại diện xã, nội suy IDW",
+  "meaning": "Nhiệt độ không khí cao nhất trong ngày (°C) – mô hình dự báo, không phải số đo trạm",
+  "legend": [
+   {
+    "value": 14,
+    "color": "#313695",
+    "label": "14 °C"
+   },
+   {
+    "value": 18,
+    "color": "#4575b4",
+    "label": "18 °C"
+   },
+   {
+    "value": 22,
+    "color": "#91bfdb",
+    "label": "22 °C"
+   },
+   {
+    "value": 26,
+    "color": "#fee090",
+    "label": "26 °C"
+   },
+   {
+    "value": 30,
+    "color": "#fc8d59",
+    "label": "30 °C"
+   },
+   {
+    "value": 34,
+    "color": "#d73027",
+    "label": "34 °C"
+   },
+   {
+    "value": 38,
+    "color": "#a50026",
+    "label": "38 °C"
+   }
+  ],
+  "resolution": "40 điểm xã (IDW)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "weather",
+  "date": "2026-11-29"
+ },
+ {
+  "id": "wx-fc-rain",
+  "url": "/generated/overlays/wx-fc-rain.webp",
+  "title": "Lượng mưa dự báo hôm nay 29/11",
+  "source": "Open-Meteo (CC BY 4.0) – dự báo ngày 29/11/2026 tại 40 điểm đại diện xã, nội suy IDW",
+  "meaning": "Tổng lượng mưa trong ngày (mm)",
+  "legend": [
+   {
+    "value": 0,
+    "color": "#f7fbff",
+    "label": "0 mm"
+   },
+   {
+    "value": 1,
+    "color": "#c6dbef",
+    "label": "1 mm"
+   },
+   {
+    "value": 5,
+    "color": "#6baed6",
+    "label": "5 mm"
+   },
+   {
+    "value": 15,
+    "color": "#2171b5",
+    "label": "15 mm"
+   },
+   {
+    "value": 30,
+    "color": "#08519c",
+    "label": "30 mm"
+   },
+   {
+    "value": 60,
+    "color": "#3f007d",
+    "label": "60 mm"
+   }
+  ],
+  "resolution": "40 điểm xã (IDW)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "weather",
+  "date": "2026-11-29"
+ },
+ {
+  "id": "wx-fc-wind",
+  "url": "/generated/overlays/wx-fc-wind.webp",
+  "title": "Tốc độ gió 13 giờ hôm nay 29/11",
+  "source": "Open-Meteo (CC BY 4.0) – dự báo ngày 29/11/2026 tại 40 điểm đại diện xã, nội suy IDW",
+  "meaning": "Tốc độ gió 10 m lúc 13 giờ (m/s); mũi tên chỉ hướng gió thổi tới",
+  "legend": [
+   {
+    "value": 0,
+    "color": "#f7fcf5",
+    "label": "0 m/s"
+   },
+   {
+    "value": 2,
+    "color": "#c7e9c0",
+    "label": "2 m/s"
+   },
+   {
+    "value": 4,
+    "color": "#74c476",
+    "label": "4 m/s"
+   },
+   {
+    "value": 6,
+    "color": "#fdae6b",
+    "label": "6 m/s"
+   },
+   {
+    "value": 9,
+    "color": "#e6550d",
+    "label": "9 m/s"
+   },
+   {
+    "value": 13,
+    "color": "#a63603",
+    "label": "13 m/s"
+   }
+  ],
+  "resolution": "40 điểm xã (IDW)",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "weather",
+  "date": "2026-11-29",
+  "arrows": "/api/public/weather/wind?nguon=du-bao"
+ },
+ {
+  "id": "wx-era-temp",
+  "url": "/generated/overlays/wx-era-temp.webp",
+  "title": "Nhiệt độ 12 giờ ngày 22/11 (ERA5-Land)",
+  "source": "ECMWF ERA5-Land (Copernicus) qua Google Earth Engine – ngày 22/11/2026, lưới ~11 km",
+  "meaning": "Nhiệt độ không khí 2 m lúc 12 giờ (°C) – tái phân tích, trễ ~5 ngày",
+  "legend": [
+   {
+    "value": 14,
+    "color": "#313695",
+    "label": "14 °C"
+   },
+   {
+    "value": 18,
+    "color": "#4575b4",
+    "label": "18 °C"
+   },
+   {
+    "value": 22,
+    "color": "#91bfdb",
+    "label": "22 °C"
+   },
+   {
+    "value": 26,
+    "color": "#fee090",
+    "label": "26 °C"
+   },
+   {
+    "value": 30,
+    "color": "#fc8d59",
+    "label": "30 °C"
+   },
+   {
+    "value": 34,
+    "color": "#d73027",
+    "label": "34 °C"
+   },
+   {
+    "value": 38,
+    "color": "#a50026",
+    "label": "38 °C"
+   }
+  ],
+  "resolution": "~11 km",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "weather",
+  "date": "2026-11-22"
+ },
+ {
+  "id": "wx-era-rain",
+  "url": "/generated/overlays/wx-era-rain.webp",
+  "title": "Lượng mưa ngày 22/11 (ERA5-Land)",
+  "source": "ECMWF ERA5-Land (Copernicus) qua Google Earth Engine – ngày 22/11/2026, lưới ~11 km",
+  "meaning": "Tổng lượng mưa 24 giờ theo ngày địa phương (mm)",
+  "legend": [
+   {
+    "value": 0,
+    "color": "#f7fbff",
+    "label": "0 mm"
+   },
+   {
+    "value": 1,
+    "color": "#c6dbef",
+    "label": "1 mm"
+   },
+   {
+    "value": 5,
+    "color": "#6baed6",
+    "label": "5 mm"
+   },
+   {
+    "value": 15,
+    "color": "#2171b5",
+    "label": "15 mm"
+   },
+   {
+    "value": 30,
+    "color": "#08519c",
+    "label": "30 mm"
+   },
+   {
+    "value": 60,
+    "color": "#3f007d",
+    "label": "60 mm"
+   }
+  ],
+  "resolution": "~11 km",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "weather",
+  "date": "2026-11-22"
+ },
+ {
+  "id": "wx-era-wind",
+  "url": "/generated/overlays/wx-era-wind.webp",
+  "title": "Tốc độ gió 12 giờ ngày 22/11 (ERA5-Land)",
+  "source": "ECMWF ERA5-Land (Copernicus) qua Google Earth Engine – ngày 22/11/2026, lưới ~11 km",
+  "meaning": "Tốc độ gió 10 m (m/s); mũi tên chỉ hướng gió",
+  "legend": [
+   {
+    "value": 0,
+    "color": "#f7fcf5",
+    "label": "0 m/s"
+   },
+   {
+    "value": 2,
+    "color": "#c7e9c0",
+    "label": "2 m/s"
+   },
+   {
+    "value": 4,
+    "color": "#74c476",
+    "label": "4 m/s"
+   },
+   {
+    "value": 6,
+    "color": "#fdae6b",
+    "label": "6 m/s"
+   },
+   {
+    "value": 9,
+    "color": "#e6550d",
+    "label": "9 m/s"
+   },
+   {
+    "value": 13,
+    "color": "#a63603",
+    "label": "13 m/s"
+   }
+  ],
+  "resolution": "~11 km",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "weather",
+  "date": "2026-11-22",
+  "arrows": "/api/public/weather/wind?nguon=era5"
+ },
+ {
+  "id": "ndmi-latest",
+  "url": "/generated/overlays/ndmi-latest.webp",
+  "title": "Độ ẩm thực vật NDMI 10/2026",
+  "source": "Sentinel-2 SR median tháng 10/2026 (GEE) – NDMI tính bằng Python, lưới 100 m",
+  "meaning": "NDMI = (B8 − B11)/(B8 + B11): thấp (nâu) = thực vật khô, dễ cháy; cao (xanh) = ẩm. Rừng khộp mùa khô có NDMI thấp tự nhiên.",
+  "legend": [
+   {
+    "value": -0.3,
+    "color": "#8c510a"
+   },
+   {
+    "value": -0.1,
+    "color": "#d8b365"
+   },
+   {
+    "value": 0.05,
+    "color": "#f6e8c3"
+   },
+   {
+    "value": 0.2,
+    "color": "#c7eae5"
+   },
+   {
+    "value": 0.35,
+    "color": "#5ab4ac"
+   },
+   {
+    "value": 0.5,
+    "color": "#01665e"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "fire-env",
+  "month": "2026-10",
+  "valid_fraction": 0.998
+ },
+ {
+  "id": "ndvi-latest",
+  "url": "/generated/overlays/ndvi-latest.webp",
+  "title": "NDVI tháng 10/2026",
+  "source": "Sentinel-2 SR median tháng 10/2026 (GEE) – NDVI tính bằng Python, lưới 100 m",
+  "meaning": "Chỉ số thực vật tháng ảnh mới nhất; NDVI thấp mùa khô ở rừng khộp rụng lá không đồng nghĩa mất rừng",
+  "legend": [
+   {
+    "value": -0.1,
+    "color": "#a50026"
+   },
+   {
+    "value": 0.2,
+    "color": "#f46d43"
+   },
+   {
+    "value": 0.4,
+    "color": "#fee08b"
+   },
+   {
+    "value": 0.6,
+    "color": "#a6d96a"
+   },
+   {
+    "value": 0.8,
+    "color": "#1a9850"
+   },
+   {
+    "value": 0.9,
+    "color": "#006837"
+   }
+  ],
+  "resolution": "100 m",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "terrain",
+  "month": "2026-10"
+ },
+ {
+  "id": "lst-latest",
+  "url": "/generated/overlays/lst-latest.webp",
+  "title": "Nhiệt độ bề mặt đất ban ngày (17/11–24/11/2026)",
+  "source": "NASA MODIS Terra MOD11A2 v6.1 (8 ngày, 1 km) qua Google Earth Engine",
+  "meaning": "Nhiệt độ bề mặt (°C) trung bình 8 ngày lúc ~10h30; vùng nóng bất thường + NDMI thấp + gió mạnh làm tăng nguy cơ cháy lan",
+  "legend": [
+   {
+    "value": 15,
+    "color": "#313695",
+    "label": "15 °C"
+   },
+   {
+    "value": 22,
+    "color": "#74add1",
+    "label": "22 °C"
+   },
+   {
+    "value": 28,
+    "color": "#fee090",
+    "label": "28 °C"
+   },
+   {
+    "value": 34,
+    "color": "#f46d43",
+    "label": "34 °C"
+   },
+   {
+    "value": 40,
+    "color": "#d73027",
+    "label": "40 °C"
+   },
+   {
+    "value": 48,
+    "color": "#67001f",
+    "label": "48 °C"
+   }
+  ],
+  "resolution": "1 km",
+  "coordinates": [
+   [
+    107.33,
+    15.43
+   ],
+   [
+    108.56,
+    15.43
+   ],
+   [
+    108.56,
+    13.91
+   ],
+   [
+    107.33,
+    13.91
+   ]
+  ],
+  "group": "fire-env",
+  "period": "17/11–24/11/2026"
+ }
+]

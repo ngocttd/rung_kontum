@@ -20,10 +20,11 @@ mobile/android/.gradle/
 .idea/
 
 # dữ liệu (raster, OSM, dữ liệu thực tế ~7 GB) không đưa lên git – đi kèm gói triển khai deploy/rung_kontum_var_data.tar
-data/
+data/*
+# riêng dữ liệu hiển thị (danh mục lớp, vùng biến động, ranh giới rút gọn – ~2 MB) đi kèm git; kết quả từng kỳ chạy tay thì không
+!data/web/
+data/web/change-runs/
 
-# ảnh lớp bản đồ do lịch chạy tự động sinh lại trên máy chủ (không đưa lên git để git pull không xung đột)
-public/generated/
-
-# ô ảnh Sentinel-2 hiển thị (tự dựng hằng tháng bởi sentinel_export.py display)
-public/tiles/s2-latest/
+# public/generated/ (ảnh lớp bản đồ) và public/tiles/s2-latest/ (ô ảnh Sentinel-2 10 m) đi kèm git để máy chủ mới có ngay;
+# máy chủ đang chạy tự dựng lại theo lịch – scripts/update.ps1 giữ bản của máy chủ khi cập nhật (trừ khi -UseRepoData).
+public/generated/overlays/*.png
