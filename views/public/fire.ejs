@@ -59,9 +59,9 @@
       <div class="map-shell" style="height:450px;border-radius:0 0 10px 10px">
         <div id="map" class="map"></div>
         <div class="map-tools"><button data-act="home" title="Toàn vùng"><%- ic('house-fill') %></button></div>
-        <div class="basemaps" style="flex-direction:column;background:#fff;padding:8px 10px;border-radius:8px;border:1px solid var(--line);gap:2px;font-size:12.5px">
-          <label class="check"><input type="radio" name="bm" value="satellite" checked> Ảnh vệ tinh</label>
-          <label class="check"><input type="radio" name="bm" value="terrain"> Ảnh địa hình</label>
+        <div class="basemaps bm-list" role="radiogroup" aria-label="Bản đồ nền"><span class="bm-h">Bản đồ nền</span>
+          <label class="check"><input type="radio" name="bm" value="satellite" checked> Vệ tinh</label>
+          <label class="check"><input type="radio" name="bm" value="terrain"> Địa hình</label>
           <label class="check"><input type="radio" name="bm" value="streets"> Đường phố</label>
         </div>
         <div class="legend">

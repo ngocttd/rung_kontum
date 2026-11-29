@@ -81,6 +81,9 @@ Future<bool> reviewVerificationDialog(BuildContext context, WidgetRef ref, Strin
 }
 
 /// Xem chi tiết một bản ghi khảo sát hiện trạng.
+/// Tên cách đo trong nhật ký đo của khảo sát.
+String measureMethodLabel(String? m) => const {'gps_track': 'đi bộ ghi vết GPS', 'map': 'chạm bản đồ', 'edit': 'chỉnh từ ranh vùng nghi vấn', 'mixed': 'GPS kết hợp chỉnh trên bản đồ'}[m] ?? 'không rõ cách đo';
+
 Future<void> showSurveyDetailSheet(BuildContext context, WidgetRef ref, String id) async {
   try {
     final s = await ref.read(apiProvider).get<Map<String, dynamic>>('/api/mobile/surveys/$id');
@@ -109,6 +112,30 @@ Future<void> showSurveyDetailSheet(BuildContext context, WidgetRef ref, String i
           if (s['change_cause'] != null) KV('Nguyên nhân biến động', s['change_cause'].toString()),
           KV('Sai số GPS', s['gps_accuracy'] == null ? null : '±${(s['gps_accuracy'] as num).round()} m (${s['location_source'] ?? 'gps'})'),
           KV('Ghi chú', s['notes']?.toString()),
+          // ---- lịch sử đo: cách đo, vết GPS, số lần chỉnh đỉnh, đối tượng được đo lại ----
+          if (s['measure'] is Map) ...() {
+            final m = (s['measure'] as Map).cast<String, dynamic>();
+            final track = (m['track'] as List?) ?? const [];
+            final edits = ((m['edits'] as List?) ?? const []).cast<Map>();
+            final rv = m['revises'] as Map?;
+            int n(String op) => edits.where((e) => e['op'] == op).length;
+            final accs = [for (final t in track) if ((t as List).length > 2 && t[2] != null) (t[2] as num).toDouble()];
+            return [
+              const SizedBox(height: 8),
+              const Text('Lịch sử đo', style: TextStyle(fontWeight: FontWeight.w800)),
+              KV('Cách đo', measureMethodLabel(m['method'] as String?)),
+              if (rv != null) KV('Đo lại đối tượng', '${rv['kind'] == 'zone' ? 'Vùng khoanh' : 'Vùng biến động'} ${rv['code'] ?? ''}${rv['original_area_ha'] != null ? ' (ranh gốc ${rv['original_area_ha']} ha → đo được ${s['area_ha'] == null ? '?' : fmtNum(s['area_ha'] as num, 2)} ha)' : ''}'),
+              if (track.isNotEmpty) KV('Vết GPS', '${track.length} điểm${accs.isEmpty ? '' : ', sai số ±${accs.reduce((a, b) => a < b ? a : b).round()}–${accs.reduce((a, b) => a > b ? a : b).round()} m'}${(m['skipped_poor_gps'] as num? ?? 0) > 0 ? ' · bỏ ${m['skipped_poor_gps']} điểm sai số lớn' : ''}'),
+              if (edits.isNotEmpty) KV('Chỉnh đỉnh', 'dời ${n('move') + n('move_gps')} · chèn ${n('insert')} · xoá ${n('delete') + n('undo')} · thêm ${n('add') + n('add_gps')}'),
+              if (m['started_at'] != null) KV('Thời gian đo', '${fmtDateTime(m['started_at'])} → ${fmtDateTime(m['finished_at'])}'),
+            ];
+          }(),
+          if ((s['history'] as List?)?.isNotEmpty == true) ...[
+            const SizedBox(height: 8),
+            const Text('Lịch sử thay đổi', style: TextStyle(fontWeight: FontWeight.w800)),
+            for (final h in (s['history'] as List).cast<Map>())
+              Padding(padding: const EdgeInsets.only(top: 3), child: Text('${fmtDateTime(h['at'])} · ${h['by'] ?? ''} · ${const {'submit': 'nộp', 'update': 'chỉnh sửa', 'approved': 'duyệt', 'rejected': 'từ chối'}[h['action']] ?? h['action'] ?? ''}${h['note'] != null ? ' – ${h['note']}' : ''}', style: const TextStyle(fontSize: 12, color: AppColors.muted))),
+          ],
           const SizedBox(height: 10),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final a in ((s['attachments'] as List?) ?? []).cast<Map>())

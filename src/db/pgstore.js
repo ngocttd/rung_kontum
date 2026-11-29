@@ -25,6 +25,7 @@ const MAP = {
   report_templates: { table: 'ops.report_templates', cols: ['id', 'report_key', 'title', 'original_name', 'stored_name', 'active', 'uploaded_by', 'created_at', 'updated_at'] },
   forest_owners: { table: 'ops.forest_owners', cols: ['id', 'name', 'kind', 'contact_name', 'phone', 'email', 'communes', 'user_id', 'active', 'created_at', 'updated_at'] },
   owner_notices: { table: 'ops.owner_notices', cols: ['id', 'code', 'owner_id', 'owner_name', 'kind', 'ref_id', 'title', 'status', 'token', 'commune_code', 'sent_by', 'created_at', 'updated_at'] },
+  map_services: { table: 'ops.map_services', cols: ['id', 'title', 'kind', 'url', 'layer', 'status', 'created_by', 'created_at', 'updated_at'] },
   counters: { table: 'ops.counters', cols: ['key', 'value'], pk: 'key', noData: true, from: (r) => ({ id: r.key, ...r }) },
 };
 

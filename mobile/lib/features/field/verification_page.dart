@@ -53,7 +53,7 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
     if (fix == null) return _msg('Cần vị trí GPS tại hiện trường.');
     if (desc.text.trim().length < 10) return _msg('Mô tả hiện trường (ít nhất 10 ký tự).');
     if (media.isEmpty) return _msg('Cần ít nhất 1 ảnh bằng chứng.');
-    if (a.kind == 'candidate' && verdict == 'loss_confirmed' && _dipterocarpDry && lossEvidence.text.trim().isEmpty) {
+    if ((a.kind == 'candidate' || a.kind == 'change_check') && verdict == 'loss_confirmed' && _dipterocarpDry && lossEvidence.text.trim().isEmpty) {
       return _msg('Rừng khộp mùa khô: cần bằng chứng mất rừng (gốc chặt, chuyển đổi đất…) hoặc chọn “Rụng lá theo mùa”.');
     }
     setState(() => busy = true);
@@ -62,7 +62,7 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
           title: 'Xác minh: ${a.title}',
           payload: {
             'alert_kind': a.kind, 'alert_id': a.alertId, if (a.assignmentId != null) 'assignment_id': a.assignmentId,
-            'verdict': verdict, 'severity': a.kind == 'hotspot' ? severity : null, 'forest_type': forestType, 'season': season,
+            'verdict': verdict, 'severity': a.kind == 'hotspot' || a.kind == 'fire_check' ? severity : null, 'forest_type': forestType, 'season': season,
             'burned_area_ha': double.tryParse(area.text.replaceAll(',', '.')), 'description': desc.text.trim(), 'recommendation': reco.text.trim(),
             if (lossEvidence.text.trim().isNotEmpty) 'loss_evidence': lossEvidence.text.trim(),
             'lat': fix!.point.latitude, 'lon': fix!.point.longitude, 'gps_accuracy': fix!.accuracy, 'location_source': fix!.source,
@@ -109,7 +109,7 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
           onChanged: (v) => setState(() => verdict = v),
           child: Column(children: [for (final e in verdicts.entries) RadioListTile<String>(dense: true, contentPadding: EdgeInsets.zero, value: e.key, title: Text(e.value.toString()))]),
         ),
-        if (widget.args.kind == 'hotspot' && verdict == 'fire_confirmed') ...[
+        if ((widget.args.kind == 'hotspot' || widget.args.kind == 'fire_check') && verdict == 'fire_confirmed') ...[
           DropdownButtonFormField<String>(
             initialValue: severity,
             decoration: const InputDecoration(labelText: 'Mức độ'),

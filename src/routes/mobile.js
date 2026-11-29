@@ -122,9 +122,10 @@ r.get('/layers', optionalAuth, wrap(async (req, res) => {
   // danh mục lớp dùng chung với WebGIS (quản trị ẩn/đổi tên/nhóm/thứ tự ở Dữ liệu không gian)
   const catalog = require('../services/layerCatalog');
   const mapsList = await require('../services/maps').publishedLayers().catch(() => []);
-  const items = (await catalog.full({ mapLayers: mapsList })).filter((i) => !i.hidden);
+  const ovList = repo.overlays({ internal: Boolean(req.auth && req.auth.role !== 'citizen') }); // lớp WMS “chỉ cán bộ” không hiện cho người dân
+  const items = (await catalog.full({ mapLayers: mapsList, overlays: ovList })).filter((i) => !i.hidden);
   const byMap = Object.fromEntries(mapsList.map((m) => [`m-${m.id}`, m]));
-  const ov = Object.fromEntries(repo.overlays().map((o) => [o.id, o]));
+  const ov = Object.fromEntries(ovList.map((o) => [o.id, o]));
   const gm = catalog.groupMap(); const gl = (k) => (gm[k] || {}).title || 'Khác';
   const raster = [];
   for (const it of items) {

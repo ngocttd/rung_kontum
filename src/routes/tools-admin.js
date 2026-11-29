@@ -68,6 +68,10 @@ r.post('/khoanh-vung/:id/giao', requirePerm('tasks.assign'), checkCsrf, async (r
   catch (e) { flash(req, 'error', e.message); }
   res.redirect('/quan-tri/khoanh-vung');
 });
+r.post('/khoanh-vung/:id/ap-dung-ranh', editor, checkCsrf, (req, res) => {
+  try { const z = zones.applyMeasured(me(req), req.params.id); flash(req, 'ok', `Đã áp dụng ranh đo thực địa cho ${z.code} (${z.area_ha} ha); ranh cũ được giữ trong lịch sử của vùng.`); } catch (e) { flash(req, 'error', e.message); }
+  res.redirect('/quan-tri/khoanh-vung');
+});
 r.post('/khoanh-vung/:id/xoa', editor, checkCsrf, (req, res) => { zones.remove(me(req), req.params.id); flash(req, 'ok', 'Đã xoá vùng khoanh.'); res.redirect('/quan-tri/khoanh-vung'); });
 r.post('/khoanh-vung/:id', editor, checkCsrf, (req, res) => {
   try { zones.update(me(req), req.params.id, req.body); flash(req, 'ok', 'Đã cập nhật vùng khoanh.'); } catch (e) { flash(req, 'error', e.message); }

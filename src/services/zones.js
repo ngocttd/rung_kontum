@@ -89,10 +89,34 @@ function forAssignment(assignmentId) {
 // Kết quả hiện trường của nhiệm vụ (đã nộp / đã duyệt / trả lại) ghi vào vùng khoanh để người khoanh biết cần kết luận;
 // KHÔNG tự kết luận có vi phạm hay không – khảo sát không có trường kết luận vi phạm, cán bộ chuyên môn chọn trên web.
 const FIELD_RESULT = { submitted: 'Đã nộp kết quả hiện trường – chờ duyệt', approved: 'Kết quả hiện trường đã duyệt – cần kết luận vùng', returned: 'Kết quả hiện trường bị trả lại – đang làm lại' };
+// Ranh do cán bộ đo/chỉnh tại hiện trường cho vùng khoanh (từ khảo sát dạng vùng của nhiệm vụ kiểm tra vùng):
+// lưu cạnh ranh gốc để so sánh; chỉ thay ranh khi cán bộ chuyên môn bấm “Áp dụng ranh đo thực địa”.
+function fieldMeasured(assignmentId, m) {
+  const z = store.find('zones', (x) => x.assignment_id === assignmentId);
+  if (!z || !m || !m.geometry) return;
+  store.update('zones', z.id, { measured: { ...m, at: store.now(), status: 'submitted' },
+    history: [...(z.history || []), { at: store.now(), by: m.by, status: z.status, note: `Đo lại ranh tại hiện trường (${m.survey_code}): ${m.area_ha ?? '?'} ha so với ${z.area_ha} ha đã khoanh` }] });
+}
+function applyMeasured(user, id) {
+  const z = store.get('zones', id);
+  if (!z) throw new InputError('Không tìm thấy vùng khoanh.');
+  if (!z.measured || !z.measured.geometry) throw new InputError('Vùng này chưa có ranh đo thực địa.');
+  if (z.measured.status !== 'approved') throw new InputError('Kết quả đo thực địa chưa được duyệt – duyệt ở Nhiệm vụ hiện trường › Khảo sát hiện trạng trước.');
+  const geometry = cleanGeom(z.measured.geometry); const c = centroid(geometry); const cm = c ? repo.communeAt(c[0], c[1]) : null;
+  const area = Number(areaHa(geometry).toFixed(2));
+  store.update('zones', id, { geometry, area_ha: area, lon: c ? Number(c[0].toFixed(6)) : z.lon, lat: c ? Number(c[1].toFixed(6)) : z.lat, commune_code: cm ? cm.code : z.commune_code, commune_name: cm ? cm.fullName : z.commune_name,
+    measured: { ...z.measured, status: 'applied', applied_at: store.now(), applied_by: user.username },
+    // ranh cũ giữ trong lịch sử để truy lại / khôi phục
+    history: [...(z.history || []), { at: store.now(), by: user.username, status: z.status, note: `Áp dụng ranh đo thực địa ${z.measured.survey_code}: ${z.area_ha} ha → ${area} ha`, prev_geometry: z.geometry, prev_area_ha: z.area_ha }] });
+  store.audit(user, 'zone.apply_measured', z.code, { survey: z.measured.survey_code, from_ha: z.area_ha, to_ha: area });
+  return store.get('zones', id);
+}
+
 function fieldEvent(assignmentId, status, by) {
   const z = store.find('zones', (x) => x.assignment_id === assignmentId);
   if (!z || !FIELD_RESULT[status] || ['verified', 'rejected', 'closed'].includes(z.status)) return;
-  store.update('zones', z.id, { field_result: { status, at: store.now(), by }, history: [...(z.history || []), { at: store.now(), by, status: z.status, note: FIELD_RESULT[status] }] });
+  const measured = z.measured && ['submitted', 'approved', 'returned'].includes(z.measured.status) ? { ...z.measured, status: status === 'approved' ? 'approved' : status === 'returned' ? 'returned' : z.measured.status } : z.measured;
+  store.update('zones', z.id, { field_result: { status, at: store.now(), by }, ...(measured ? { measured } : {}), history: [...(z.history || []), { at: store.now(), by, status: z.status, note: FIELD_RESULT[status] }] });
 }
 
-module.exports = { KINDS, STATUS, FIELD_RESULT, InputError, create, update, remove, list, feature, collection, assign, forAssignment, fieldEvent, areaHa, centroid };
+module.exports = { KINDS, STATUS, FIELD_RESULT, InputError, create, update, remove, list, feature, collection, assign, forAssignment, fieldEvent, fieldMeasured, applyMeasured, areaHa, centroid };

@@ -15,6 +15,7 @@ import '../../widgets/items.dart';
 import '../../widgets/network_map.dart';
 import '../map/map_page.dart';
 import '../map/route_page.dart';
+import 'offline_field.dart';
 import 'review_page.dart';
 import 'verification_page.dart';
 
@@ -41,13 +42,16 @@ class TaskDetailPage extends ConsumerWidget {
           final pt = a['lat'] == null ? null : LatLng((a['lat'] as num).toDouble(), (a['lon'] as num).toDouble());
           final target = a['target'] as Map?;
           final zone = a['zone'] as Map?;
-          final zoneRings = zone?['geometry'] is Map ? [for (final r in ringsOf(zone!['geometry'] as Map)) [for (final c in r) LatLng(c[1], c[0])]] : const <List<LatLng>>[];
+          // ranh cần kiểm tra: vùng khoanh, hoặc vùng biến động nghi vấn của nhiệm vụ xác minh
+          final areaGeom = (zone?['geometry'] ?? target?['geometry']) as Map?;
+          final zoneRings = areaGeom != null && areaGeom['type'] != 'Point' ? [for (final r in ringsOf(areaGeom)) [for (final c in r) LatLng(c[1], c[0])]] : const <List<LatLng>>[];
           final vers = ((a['verifications'] as List?) ?? []).cast<Map>();
           final survs = ((a['surveys'] as List?) ?? []).cast<Map>();
           final mine = u != null && (a['assignee_id'] == u.id || a['assignee_id'] == null);
           final canAct = u?.can('field.survey') == true && mine;
           final canReview = u?.can('field.review') == true;
           final hist = ((a['history'] as List?) ?? []).cast<Map>();
+          final statusNames = ((ref.read(sessionProvider).catalogs['assignment_status'] as Map?) ?? const {});
           return ListView(padding: const EdgeInsets.all(14), children: [
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(a['code'].toString(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.navy)),
@@ -89,6 +93,10 @@ class TaskDetailPage extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.map_outlined), label: const Text('Mở bản đồ'), onPressed: () => context.go('/map', extra: MapFocus(pt, zoom: 15, layer: 'tasks')))),
               ]),
+              const SizedBox(height: 6),
+              // vào vùng không có sóng: tải trước nhiệm vụ, ranh vùng và ô ảnh bản đồ quanh vị trí này
+              OfflinePrepareButton(tasks: [a]),
+              if (l.offline) const Padding(padding: EdgeInsets.only(top: 6), child: NoticeBox('Đang xem bản đã lưu trên máy (mất mạng). Vẫn nhận, bắt đầu, đo vẽ và nộp kết quả được – ứng dụng tự gửi khi có mạng.')),
             ],
             if (zone != null) ...[
               const SizedBox(height: 10),
@@ -187,6 +195,16 @@ class TaskDetailPage extends ConsumerWidget {
                           StatusChip({'pending_review': 'Chờ duyệt', 'approved': 'Đã duyệt', 'rejected': 'Từ chối'}[s['status']] ?? '', color: StatusChip.toneOf(s['status'] as String?), dense: true),
                         ]),
                         Text('${s['surveyor']} · ${fmtDateTime(s['observed_at'])}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        if (s['measure_method'] != null || s['area_ha'] != null)
+                          Text(
+                            [
+                              if (s['area_ha'] != null) 'Vùng đo ${fmtNum(s['area_ha'] as num, 2)} ha',
+                              if (s['measure_method'] != null) measureMethodLabel(s['measure_method'] as String?),
+                              if ((s['track_points'] as num? ?? 0) > 0) '${s['track_points']} điểm GPS',
+                              if (s['revises'] is Map) 'đo lại ${(s['revises'] as Map)['code'] ?? ''}',
+                            ].join(' · '),
+                            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                          ),
                         Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                           TextButton.icon(onPressed: () => showSurveyDetailSheet(context, ref, s['id'].toString()), icon: const Icon(Icons.visibility_outlined, size: 17), label: const Text('Chi tiết')),
                           if (canReview && s['status'] == 'pending_review' && s['surveyor'] != u?.username) ...[
@@ -228,17 +246,17 @@ class TaskDetailPage extends ConsumerWidget {
               if (a['kind'] != 'survey')
                 FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: AppColors.orange),
-                  onPressed: () => context.push('/verify', extra: VerifyArgs(kind: a['kind'] as String, alertId: a['ref_id'].toString(), title: a['title'].toString(), point: pt, assignmentId: a['id'] as String)),
+                  onPressed: () => context.push('/verify', extra: VerifyArgs(kind: a['kind'] as String, alertId: (a['ref_id'] ?? a['code']).toString(), title: a['title'].toString(), point: pt, assignmentId: a['id'] as String)),
                   icon: const Icon(Icons.fact_check_outlined),
                   label: const Text('Nộp kết quả xác minh'),
                 ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: () => context.push('/survey', extra: a), icon: const Icon(Icons.edit_location_alt_outlined), label: Text(a['kind'] == 'survey' ? 'Nộp khảo sát hiện trạng' : 'Bổ sung khảo sát hiện trạng')),
+              OutlinedButton.icon(onPressed: () => context.push('/survey', extra: a), icon: const Icon(Icons.edit_location_alt_outlined), label: Text((zone?['geometry'] ?? target?['geometry']) != null ? 'Đo lại / chỉnh ranh vùng và nộp khảo sát' : a['kind'] == 'survey' ? 'Nộp khảo sát hiện trạng' : 'Bổ sung khảo sát hiện trạng')),
             ],
             if (hist.isNotEmpty) ...[
               const SizedBox(height: 14),
               const Text('Lịch sử xử lý', style: TextStyle(fontWeight: FontWeight.w800)),
-              for (final h in hist.reversed) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${fmtDateTime(h['at'])} · ${h['by']} · ${h['status'] ?? h['note'] ?? ''}', style: const TextStyle(fontSize: 12, color: AppColors.muted))),
+              for (final h in hist.reversed) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${fmtDateTime(h['at'])} · ${h['by']} · ${[if (h['status'] != null) (statusNames[h['status']] ?? h['status']).toString(), if (h['note'] != null && h['note'] != 'Giao nhiệm vụ') h['note'].toString()].join(' – ')}', style: const TextStyle(fontSize: 12, color: AppColors.muted))),
             ],
           ]);
         },

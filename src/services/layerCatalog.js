@@ -9,6 +9,7 @@ const DEFAULT_GROUPS = [
   { key: 'admin', title: 'Ranh giới hành chính', section: 'HÀNH CHÍNH', cls: 'sec-admin', icon: 'geo-fill', tab: 'theme' },
   { key: 'forest', title: 'Hiện trạng rừng', section: 'TÀI NGUYÊN RỪNG', cls: 'sec-forest', icon: 'tree-fill', tab: 'theme' },
   { key: 'landcover', title: 'Lớp phủ theo năm (Dynamic World, chuẩn hoá)', section: 'TÀI NGUYÊN RỪNG', cls: 'sec-forest', icon: 'tree-fill', tab: 'theme' },
+  { key: 'service', title: 'Dữ liệu tích hợp từ phần mềm Kiểm lâm (WMS)', section: 'TÀI NGUYÊN RỪNG', cls: 'sec-forest', icon: 'tree-fill', tab: 'theme' },
   { key: 'map-lpr', title: 'Bản đồ lớp phủ của dự án (tham khảo)', section: 'TÀI NGUYÊN RỪNG', cls: 'sec-forest', icon: 'tree-fill', tab: 'theme' },
   { key: 'change', title: 'Biến động và dự báo mất rừng', section: 'BIẾN ĐỘNG RỪNG', cls: 'sec-forest', icon: 'graph-up-arrow', tab: 'theme' },
   { key: 'map-change', title: 'Bản đồ biến động lớp phủ của dự án (tham khảo)', section: 'BIẾN ĐỘNG RỪNG', cls: 'sec-forest', icon: 'graph-up-arrow', tab: 'theme' },
@@ -94,6 +95,7 @@ const STATIC = [
 
 // nhóm cho lớp ảnh sinh tự động (theo id / group trong overlays.json)
 function autoGroup(o) {
+  if (o.group === 'service') return 'service';
   if (o.group === 'change-run') return 'change';
   if (o.group === 'landcover' || /^dw-\d{4}$/.test(o.id)) return 'landcover';
   if (o.group === 'class') return 'class';

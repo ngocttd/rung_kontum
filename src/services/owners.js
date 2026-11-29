@@ -123,4 +123,29 @@ function staffUpdate(user, id, b) {
   throw new InputError('Thao tác không hợp lệ.');
 }
 
-module.exports = { KINDS, STATUS, OBJ, InputError, list, save, remove, ownerLayers, setOwnerField, findFor, target, defaultMessage, notify, notices, byToken, forRef, ownerOpen, ownerRespond, staffUpdate };
+// Khi sự việc được XÁC NHẬN tại hiện trường – cháy rừng (điểm nóng/điểm cháy) hoặc mất rừng (vùng biến động, vùng khoanh) –
+// tự tạo thông báo cho chủ rừng của khu vực – theo lớp bản đồ chủ rừng hoặc danh bạ chủ rừng của xã.
+// Mỗi chủ rừng chỉ nhận một thông báo xác nhận cho cùng đối tượng. Hệ thống không tự gửi SMS: thông báo nằm ở mục Chủ rừng
+// (cán bộ gọi điện/gửi liên kết, bấm “Đã báo trực tiếp”); chủ rừng có tài khoản liên kết nhận ngay trên MobileGIS.
+async function autoNotifyConfirmed(user, kind, ref, note) {
+  const fire = kind === 'hotspot';
+  try {
+    const t = target(kind, ref);
+    if (!t) return [];
+    const found = (await findFor({ lon: t.lon, lat: t.lat, commune: t.commune })).filter((f) => f.owner);
+    if (!found.length) return [];
+    const already = new Set(store.all('owner_notices').filter((n) => n.kind === kind && n.ref_id === String(ref) && (n.confirmed || n.confirmed_fire)).map((n) => n.owner_id));
+    const ids = found.map((f) => f.owner.id).filter((id) => !already.has(id));
+    if (!ids.length) return [];
+    const where = `Vị trí (WGS84): ${Number(t.lat).toFixed(5)}, ${Number(t.lon).toFixed(5)}${t.commune_name ? `, ${t.commune_name}` : ''}${t.area_ha ? `, diện tích khoảng ${t.area_ha} ha` : ''}.`;
+    const message = fire
+      ? `Hạt Kiểm lâm thông báo: ĐÃ XÁC NHẬN CHÁY RỪNG trong khu vực do đơn vị quản lý – ${t.title}. ${where}${note ? ` ${String(note).slice(0, 300)}` : ''} Đề nghị chủ rừng huy động lực lượng phối hợp chữa cháy, bảo vệ hiện trường và báo cáo thiệt hại; gọi 114 hoặc kiểm lâm địa bàn khi cần hỗ trợ.`
+      : `Hạt Kiểm lâm thông báo: ĐÃ XÁC MINH MẤT RỪNG tại hiện trường trong khu vực do đơn vị quản lý – ${t.title}. ${where}${note ? ` ${String(note).slice(0, 300)}` : ''} Đề nghị chủ rừng bảo vệ hiện trường, phối hợp xác định nguyên nhân, đối tượng vi phạm, lập biên bản và báo cáo kết quả xử lý cho kiểm lâm địa bàn.`;
+    const out = await notify(user, { kind, ref, owner_ids: ids, message }, require('../config').publicBaseUrl || '');
+    for (const n of out) store.update('owner_notices', n.id, { confirmed: true, auto: true });
+    store.audit(user, `owner.notify.${fire ? 'fire' : 'loss'}_auto`, String(ref), { notices: out.map((n) => n.code) });
+    return out;
+  } catch (e) { console.warn('[owners] tự báo chủ rừng khi xác nhận:', e.message); return []; }
+}
+
+module.exports = { autoNotifyConfirmed, KINDS, STATUS, OBJ, InputError, list, save, remove, ownerLayers, setOwnerField, findFor, target, defaultMessage, notify, notices, byToken, forRef, ownerOpen, ownerRespond, staffUpdate };

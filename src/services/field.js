@@ -37,11 +37,17 @@ const VERDICTS = {
   candidate: { loss_confirmed: 'Xác nhận mất rừng', not_loss: 'Không phải mất rừng', seasonal: 'Rụng lá theo mùa (rừng khộp)' },
   report: { confirmed: 'Đúng phản ánh', partly: 'Đúng một phần', not_confirmed: 'Không đúng phản ánh' },
 };
+// kiểm tra tại vị trí (không có đối tượng sẵn): dùng cùng bộ kết luận với điểm nóng / vùng biến động
+VERDICTS.fire_check = VERDICTS.hotspot;
+VERDICTS.change_check = VERDICTS.candidate;
+const LOCATION_CHECKS = ['fire_check', 'change_check'];
 // approved verdict → status on the alert itself
 const VERDICT_STATUS = {
   hotspot: { fire_confirmed: 'confirmed', fire_not_forest: 'rejected', no_fire: 'rejected' },
   candidate: { loss_confirmed: 'confirmed', not_loss: 'rejected', seasonal: 'seasonal' },
   report: { confirmed: 'processing', partly: 'processing', not_confirmed: 'rejected' },
+  fire_check: { fire_confirmed: 'confirmed', fire_not_forest: 'rejected', no_fire: 'rejected' },
+  change_check: { loss_confirmed: 'confirmed', not_loss: 'rejected', seasonal: 'seasonal' },
 };
 const CHANGE_CAUSES = { 'khai-thac': 'Khai thác', 'chay': 'Cháy', 'chuyen-doi': 'Chuyển đổi mục đích sử dụng', 'lan-chiem': 'Lấn chiếm', 'tu-nhien': 'Tự nhiên (gió, sạt lở…)', 'rung-la-mua-kho': 'Rụng lá mùa khô', 'khong-ro': 'Chưa rõ' };
 const ASSIGNMENT_STATUS = { assigned: 'Mới giao', accepted: 'Đã nhận', in_progress: 'Đang thực hiện', submitted: 'Đã nộp kết quả', approved: 'Đã duyệt', returned: 'Trả lại làm lại', cancelled: 'Huỷ' };
@@ -208,9 +214,12 @@ function locate(kind, ref) {
 
 async function createAssignment(user, { kind, ref_id: ref, title, instructions, assignee_id: assignee, due_at: due, lat, lon, scope_id: scope }) {
   requireDb();
-  need(['hotspot', 'candidate', 'report', 'survey'].includes(kind), 400, 'VALIDATION', 'Loại nhiệm vụ không hợp lệ.');
+  need(['hotspot', 'candidate', 'report', 'survey', ...LOCATION_CHECKS].includes(kind), 400, 'VALIDATION', 'Loại nhiệm vụ không hợp lệ.');
+  const atPoint = kind === 'survey' || LOCATION_CHECKS.includes(kind); // nhiệm vụ tại một vị trí, không gắn đối tượng có sẵn
+  if (atPoint) ref = null;
   const loc = ref ? locate(kind, ref) : null;
-  need(kind === 'survey' || loc, 404, 'NOT_FOUND', 'Không tìm thấy đối tượng cần xác minh.');
+  need(atPoint || loc, 404, 'NOT_FOUND', 'Không tìm thấy đối tượng cần xác minh.');
+  need(!LOCATION_CHECKS.includes(kind) || (Number.isFinite(num(lat)) && Number.isFinite(num(lon))), 400, 'VALIDATION', 'Nhiệm vụ kiểm tra tại vị trí cần toạ độ (vĩ độ, kinh độ) – nhập tay hoặc chọn trên bản đồ.');
   const a = assignee ? store.get('users', assignee) : null;
   need(!assignee || (a && a.role === 'specialist' && a.active), 400, 'VALIDATION', 'Người được giao phải là cán bộ chuyên môn đang hoạt động.');
   const pLon = loc ? loc.lon : num(lon); const pLat = loc ? loc.lat : num(lat);
@@ -224,7 +233,7 @@ async function createAssignment(user, { kind, ref_id: ref, title, instructions, 
   const hist = [{ at: new Date().toISOString(), by: user.username, status: 'assigned', note: 'Giao nhiệm vụ' }];
   await db.query(`INSERT INTO mobile.field_assignments (id, code, kind, ref_id, title, instructions, scope_id, geom, assignee_id, created_by, due_at, history)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::geometry,$9,$10,$11,$12)`,
-  [id, code, kind, ref || null, String(title || (loc && loc.title) || 'Khảo sát hiện trạng rừng').slice(0, 300), instructions || null, sc, pt(pLon, pLat), assignee || null, user.username, due || null, JSON.stringify(hist)]);
+  [id, code, kind, ref || null, String(title || (loc && loc.title) || ({ fire_check: 'Kiểm tra cháy rừng tại vị trí', change_check: 'Kiểm tra biến động / mất rừng tại vị trí' }[kind] ? `${{ fire_check: 'Kiểm tra cháy rừng tại vị trí', change_check: 'Kiểm tra biến động / mất rừng tại vị trí' }[kind]} ${Number(num(lat)).toFixed(5)}, ${Number(num(lon)).toFixed(5)}` : null) || 'Khảo sát hiện trạng rừng').slice(0, 300), instructions || null, sc, pt(pLon, pLat), assignee || null, user.username, due || null, JSON.stringify(hist)]);
   if (kind === 'hotspot') store.setDecision('hotspot', ref, { status: 'assigned', assignee: a ? a.username : null, note: `Giao nhiệm vụ ${code}` }, user);
   if (kind === 'candidate') store.setDecision('candidate', ref, { status: 'verifying', note: `Giao nhiệm vụ ${code}` }, user);
   store.audit(user, 'field.assign', code, { kind, ref, assignee: a && a.username });
@@ -268,7 +277,9 @@ async function openAssignment(auth, id) {
   const target = a.ref_id ? targetInfo(a.kind, a.ref_id) : null;
   const [ver, surv] = await Promise.all([
     db.query('SELECT v.*, ST_Y(v.geom) lat, ST_X(v.geom) lon FROM mobile.incident_verifications v WHERE assignment_id = $1 ORDER BY created_at', [a.id]),
-    db.query('SELECT id, code, geom_type, forest_type, is_dipterocarp, season, leaf_state, status, surveyor, observed_at, area_ha, length_m, review_note FROM mobile.field_surveys WHERE assignment_id = $1 ORDER BY created_at', [a.id]),
+    db.query(`SELECT id, code, geom_type, forest_type, is_dipterocarp, season, leaf_state, status, surveyor, observed_at, area_ha, length_m, review_note, gps_accuracy,
+      measure->>'method' AS measure_method, jsonb_array_length(COALESCE(measure->'track', '[]'::jsonb)) AS track_points, measure->'revises' AS revises
+      FROM mobile.field_surveys WHERE assignment_id = $1 ORDER BY created_at`, [a.id]),
   ]);
   return {
     ...a,
@@ -280,7 +291,7 @@ async function openAssignment(auth, id) {
 }
 function targetInfo(kind, ref) {
   if (kind === 'hotspot') { const h = repo.hotspots({ staff: true }).find((x) => x.id === ref); return h ? { ...h, decision: undefined } : null; }
-  if (kind === 'candidate') { const f = repo.changeCandidates({ staff: true }).features.find((x) => String(x.properties.id) === String(ref)); return f ? f.properties : null; }
+  if (kind === 'candidate') { const f = repo.changeCandidates({ staff: true }).features.find((x) => String(x.properties.id) === String(ref)); return f ? { ...f.properties, geometry: f.geometry } : null; }
   if (kind === 'report') { const r = store.find('reports', (x) => x.code === ref || x.id === ref); return r ? ownView(r) : null; }
   return null;
 }
@@ -327,6 +338,21 @@ function dipterocarpCheck(b) {
   return { khop, cause, notes };
 }
 
+// Nhật ký đo vẽ gửi từ ứng dụng: chỉ nhận các trường đã biết, cắt gọn để một bản ghi không phình quá lớn.
+// method: gps_track (đi bộ ghi GPS) | map (chạm bản đồ) | edit (chỉnh từ ranh có sẵn) | mixed
+// track: [[kinh độ, vĩ độ, sai số m, ISO thời điểm]…] ≤ 3000 điểm · edits: [{at, op, i}] ≤ 500 · revises: {kind: zone|candidate, ref, code}
+function cleanMeasure(m) {
+  if (!m || typeof m !== 'object') return null;
+  const fin = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+  const out = { method: ['gps_track', 'map', 'edit', 'mixed'].includes(m.method) ? m.method : 'map' };
+  if (Array.isArray(m.track)) out.track = m.track.slice(0, 3000).filter((p) => Array.isArray(p) && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
+    .map((p) => [Number(Number(p[0]).toFixed(6)), Number(Number(p[1]).toFixed(6)), fin(p[2]) === null ? null : Math.round(fin(p[2])), typeof p[3] === 'string' ? p[3].slice(0, 30) : null]);
+  if (Array.isArray(m.edits)) out.edits = m.edits.slice(0, 500).map((e) => ({ at: String((e && e.at) || '').slice(0, 30), op: String((e && e.op) || '').slice(0, 20), i: fin(e && e.i) }));
+  for (const k of ['skipped_poor_gps', 'vertices', 'started_at', 'finished_at', 'device']) if (m[k] !== undefined && m[k] !== null) out[k] = typeof m[k] === 'number' ? m[k] : String(m[k]).slice(0, 60);
+  if (m.revises && ['zone', 'candidate'].includes(m.revises.kind)) out.revises = { kind: m.revises.kind, ref: String(m.revises.ref || '').slice(0, 80), code: String(m.revises.code || '').slice(0, 80), original_area_ha: fin(m.revises.original_area_ha) };
+  return out;
+}
+
 async function createSurvey(auth, b, clientUuid) {
   requireDb();
   need(can({ role: auth.role }, 'field.survey'), 403, 'FORBIDDEN', 'Chỉ cán bộ chuyên môn được nộp khảo sát.');
@@ -339,24 +365,29 @@ async function createSurvey(auth, b, clientUuid) {
   const g = geomOf(b.geometry);
   need(['dry', 'wet'].includes(b.season), 400, 'VALIDATION', 'Cần ghi mùa khảo sát (mùa khô/mùa mưa).');
   need(!b.forest_type || FOREST_TYPES[b.forest_type], 400, 'VALIDATION', 'Loại rừng không hợp lệ.');
-  const chk = dipterocarpCheck(b);
+  const chk = dipterocarpCheck(b); const measure = cleanMeasure(b.measure);
   const u = actor(auth); const id = crypto.randomUUID(); const code = store.nextCode('KS');
   const c = await db.query('SELECT ST_Y(ST_PointOnSurface(ST_GeomFromGeoJSON($1))) lat, ST_X(ST_PointOnSurface(ST_GeomFromGeoJSON($1))) lon', [g.json]);
   const commune = repo.communeAt(c.rows[0].lon, c.rows[0].lat);
   need(!commune || inScope(auth.scope, commune.code), 403, 'OUT_OF_SCOPE', 'Vị trí khảo sát ngoài địa bàn được giao.');
   const notes = [String(b.notes || '').slice(0, 3000), ...chk.notes].filter(Boolean).join('\n');
   await db.query(`INSERT INTO mobile.field_surveys (id, code, client_uuid, assignment_id, surveyor_id, surveyor, commune_code, geom, geom_type, area_ha, length_m,
-      forest_type, is_dipterocarp, season, leaf_state, canopy_cover, change_cause, notes, observed_at, gps_accuracy, location_source, history)
+      forest_type, is_dipterocarp, season, leaf_state, canopy_cover, change_cause, notes, observed_at, gps_accuracy, location_source, history, measure)
     VALUES ($1,$2,$3,$4,$5,$6,$7, ST_SetSRID(ST_GeomFromGeoJSON($8),4326), $9,
       CASE WHEN $9 = 'polygon' THEN ST_Area(ST_SetSRID(ST_GeomFromGeoJSON($8),4326)::geography) / 10000 END,
       CASE WHEN $9 = 'line' THEN ST_Length(ST_SetSRID(ST_GeomFromGeoJSON($8),4326)::geography) END,
-      $10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+      $10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
   [id, code, clientUuid || null, asg ? asg.id : null, auth.sub, u.username, commune ? commune.code : null, g.json, g.type,
     b.forest_type || null, chk.khop, b.season, ['full', 'partial', 'leafless', 'unknown'].includes(b.leaf_state) ? b.leaf_state : null,
     num(b.canopy_cover), chk.cause, notes || null, b.observed_at || new Date().toISOString(), num(b.gps_accuracy),
-    ['gps', 'manual', 'map'].includes(b.location_source) ? b.location_source : 'gps', JSON.stringify([{ at: new Date().toISOString(), by: u.username, action: 'submit' }])]);
+    ['gps', 'manual', 'map'].includes(b.location_source) ? b.location_source : 'gps', JSON.stringify([{ at: new Date().toISOString(), by: u.username, action: 'submit', method: measure ? measure.method : null }]), measure ? JSON.stringify(measure) : null]);
   await claimAttachments(b.attachments, 'survey', id, auth);
   if (asg) await markSubmitted(asg, u.username);
+  // đo lại ranh một vùng khoanh: ghi ranh đo thực địa vào vùng (chưa thay ranh – cán bộ chuyên môn áp dụng trên web sau khi kết quả được duyệt)
+  if (asg && g.type === 'polygon') {
+    const ar = await db.query('SELECT area_ha FROM mobile.field_surveys WHERE id = $1', [id]);
+    require('./zones').fieldMeasured(asg.id, { survey_id: id, survey_code: code, geometry: JSON.parse(g.json), area_ha: ar.rows[0] ? Number(Number(ar.rows[0].area_ha).toFixed(2)) : null, method: measure ? measure.method : null, by: u.username });
+  }
   store.audit(u, 'field.survey', code, { assignment: asg && asg.code, dipterocarp: chk.khop });
   return { survey: await getSurvey(id), duplicate: false, warnings: chk.notes };
 }
@@ -432,10 +463,15 @@ async function createVerification(auth, b, clientUuid) {
   const kind = b.alert_kind;
   need(VERDICTS[kind], 400, 'VALIDATION', 'Loại đối tượng xác minh không hợp lệ.');
   need(VERDICTS[kind][b.verdict], 400, 'VALIDATION', 'Kết luận xác minh không hợp lệ.');
-  const loc = locate(kind, b.alert_id);
-  need(loc, 404, 'NOT_FOUND', 'Không tìm thấy cảnh báo/phản ánh cần xác minh.');
   let asg = null;
-  if (b.assignment_id) asg = await getAssignment(b.assignment_id);
+  if (LOCATION_CHECKS.includes(kind)) { // kiểm tra tại vị trí: đối tượng chính là nhiệm vụ
+    asg = await getAssignment(b.assignment_id || b.alert_id);
+    need(asg && asg.kind === kind, 404, 'NOT_FOUND', 'Không tìm thấy nhiệm vụ kiểm tra.');
+    b.alert_id = asg.code;
+  }
+  const loc = asg && LOCATION_CHECKS.includes(kind) ? { lon: asg.lon, lat: asg.lat, commune: asg.scope_id } : locate(kind, b.alert_id);
+  need(loc, 404, 'NOT_FOUND', 'Không tìm thấy cảnh báo/phản ánh cần xác minh.');
+  if (!asg && b.assignment_id) asg = await getAssignment(b.assignment_id);
   else {
     const r = await db.query("SELECT id FROM mobile.field_assignments WHERE kind = $1 AND ref_id = $2 AND status NOT IN ('approved','cancelled') LIMIT 1", [kind, b.alert_id]);
     if (r.rowCount) asg = await getAssignment(r.rows[0].id);
@@ -470,7 +506,7 @@ async function getVerification(id) {
   if (!r.rows[0]) return null;
   const { geom, ...v } = r.rows[0]; // eslint-disable-line no-unused-vars
   const att = await db.query("SELECT object_key, mime FROM mobile.field_attachments WHERE owner_kind = 'verification' AND owner_id = $1", [v.id]);
-  const rev = await db.query('SELECT decision, note, reviewer, created_at FROM mobile.verification_reviews WHERE verification_id = $1 ORDER BY created_at', [v.id]);
+  const rev = await db.query('SELECT decision, note, reviewer, created_at, outcome_ref FROM mobile.verification_reviews WHERE verification_id = $1 ORDER BY created_at', [v.id]);
   return { ...v, verdict_label: (VERDICTS[v.alert_kind] || {})[v.verdict], attachments: att.rows.map((a) => ({ url: `/api/mobile/files/${a.object_key}`, mime: a.mime })), reviews: rev.rows };
 }
 
@@ -492,12 +528,36 @@ async function reviewVerification(user, id, decision, note) {
   need(v, 404, 'NOT_FOUND', 'Không tìm thấy kết quả xác minh.');
   need(v.review_status === 'pending', 409, 'BAD_STATE', 'Kết quả này đã được xử lý.');
   need(v.verifier_id !== user.id, 403, 'SELF_REVIEW', 'Không tự duyệt kết quả xác minh của chính mình.');
-  await db.query('INSERT INTO mobile.verification_reviews (id, verification_id, decision, note, reviewer) VALUES ($1,$2,$3,$4,$5)', [crypto.randomUUID(), v.id, decision, note || null, user.username]);
+  const reviewId = crypto.randomUUID(); let outcome = null;
+  await db.query('INSERT INTO mobile.verification_reviews (id, verification_id, decision, note, reviewer) VALUES ($1,$2,$3,$4,$5)', [reviewId, v.id, decision, note || null, user.username]);
   await db.query('UPDATE mobile.incident_verifications SET review_status = $2 WHERE id = $1', [v.id, decision]);
   if (decision === 'approved') {
     const status = VERDICT_STATUS[v.alert_kind][v.verdict];
     const msg = `Duyệt kết quả xác minh ${v.code}: ${v.verdict_label}${note ? ` – ${note}` : ''}`;
     if (v.alert_kind === 'hotspot' || v.alert_kind === 'candidate') store.setDecision(v.alert_kind, v.alert_id, { status, note: msg }, user);
+    const owners = require('./owners');
+    if (v.alert_kind === 'hotspot' && status === 'confirmed') await owners.autoNotifyConfirmed(user, 'hotspot', v.alert_id, `Xác minh hiện trường ${v.code}.`);
+    if (v.alert_kind === 'candidate' && v.verdict === 'loss_confirmed') await owners.autoNotifyConfirmed(user, 'candidate', v.alert_id, `Xác minh hiện trường ${v.code}.`);
+    if (v.alert_kind === 'fire_check' && v.verdict === 'fire_confirmed' && Number.isFinite(Number(v.lon))) {
+      // có cháy rừng tại vị trí kiểm tra → điểm cháy “Xác nhận cháy” (vào cảnh báo, thông báo người dân trong xã)
+      const fp = require('./firepoints').create(user, { lat: v.lat, lon: v.lon, observed_at: v.verified_at, source_kind: 'kiem-lam', status: 'confirmed', area_ha: v.burned_area_ha,
+        description: `Nhiệm vụ ${v.assignment_code || v.alert_id} – xác minh ${v.code}: ${(v.evidence && v.evidence.description) || v.verdict_label}`.slice(0, 2000), note: msg }, { canVerify: true });
+      outcome = fp.row.code;
+      await owners.autoNotifyConfirmed(user, 'hotspot', fp.ref, `Kiểm tra hiện trường ${v.code}.`);
+    }
+    if (v.alert_kind === 'change_check' && v.verdict === 'loss_confirmed') {
+      // mất rừng tại vị trí kiểm tra → vùng khoanh “Đã xác nhận”: ranh = khảo sát vùng đã duyệt của nhiệm vụ (nếu có), không thì vòng tròn 30 m quanh điểm xác minh
+      const sv = v.assignment_id ? (await db.query("SELECT code, ST_AsGeoJSON(geom)::json g FROM mobile.field_surveys WHERE assignment_id = $1 AND geom_type = 'polygon' AND status <> 'rejected' ORDER BY created_at DESC LIMIT 1", [v.assignment_id])).rows[0] : null;
+      const g = sv ? sv.g : Number.isFinite(Number(v.lon)) ? (await db.query('SELECT ST_AsGeoJSON(ST_Buffer(ST_SetSRID(ST_MakePoint($1,$2),4326)::geography, 30)::geometry, 7)::json g', [Number(v.lon), Number(v.lat)])).rows[0].g : null;
+      if (g) {
+        const zs = require('./zones');
+        const z = zs.create(user, { title: `Mất rừng xác minh ${v.code}${v.assignment_code ? ` (${v.assignment_code})` : ''}`, kind: 'forest_loss', geometry: g, source_image: 'Xác minh hiện trường MobileGIS',
+          note: `${(v.evidence && v.evidence.description) || ''}${sv ? ` · ranh từ khảo sát ${sv.code}` : ' · chưa có ranh đo, khoanh tạm 30 m quanh điểm xác minh'}`.slice(0, 1000) });
+        zs.update(user, z.id, { status: 'verified', status_note: msg });
+        outcome = z.code;
+        await owners.autoNotifyConfirmed(user, 'zone', z.id, `Kiểm tra hiện trường ${v.code}.`);
+      }
+    }
     if (v.alert_kind === 'report') {
       const r = store.find('reports', (x) => x.code === v.alert_id || x.id === v.alert_id);
       if (r) store.update('reports', r.id, { status, timeline: [...r.timeline, { at: store.now(), status, note: msg, public_note: status === 'rejected' ? 'Kết quả xác minh: không đủ căn cứ' : 'Đã xác minh tại hiện trường, đang xử lý', by: user.username }] });
@@ -505,9 +565,10 @@ async function reviewVerification(user, id, decision, note) {
   } else if (v.alert_kind === 'hotspot' || v.alert_kind === 'candidate') {
     store.setDecision(v.alert_kind, v.alert_id, { status: v.alert_kind === 'hotspot' ? 'assigned' : 'verifying', note: `Trả lại kết quả ${v.code}: ${note || ''}` }, user);
   }
+  if (outcome) await db.query('UPDATE mobile.verification_reviews SET outcome_ref = $2 WHERE id = $1', [reviewId, outcome]);
   if (v.assignment_id) await closeAssignment(v.assignment_id, decision, user.username);
-  store.audit(user, 'field.verify.review', v.code, { decision, note });
-  return getVerification(v.id);
+  store.audit(user, 'field.verify.review', v.code, { decision, note, outcome });
+  return { ...(await getVerification(v.id)), outcome_ref: outcome };
 }
 
 // ---------- offline sync (6.4) ----------
@@ -660,7 +721,7 @@ async function adminOverview() {
   const [a, v, s, c] = await Promise.all([
     db.query(`${ASG_SELECT} ORDER BY (a.status IN ('approved','cancelled')), a.created_at DESC LIMIT 500`),
     db.query("SELECT v.*, ST_Y(v.geom) lat, ST_X(v.geom) lon FROM mobile.incident_verifications v ORDER BY (review_status <> 'pending'), created_at DESC LIMIT 500"),
-    db.query("SELECT id, code, surveyor, surveyor_id, geom_type, forest_type, is_dipterocarp, season, leaf_state, change_cause, notes, status, commune_code, observed_at, area_ha, length_m, gps_accuracy, review_note FROM mobile.field_surveys ORDER BY (status <> 'pending_review'), created_at DESC LIMIT 500"),
+    db.query("SELECT id, code, assignment_id, surveyor, surveyor_id, geom_type, forest_type, is_dipterocarp, season, leaf_state, change_cause, notes, status, commune_code, observed_at, area_ha, length_m, gps_accuracy, review_note, measure->>'method' AS measure_method FROM mobile.field_surveys ORDER BY (status <> 'pending_review'), created_at DESC LIMIT 500"),
     db.query("SELECT e.*, u.username FROM mobile.mobile_sync_events e LEFT JOIN identity.users u ON u.id = e.user_id WHERE result = 'conflict' AND resolved_at IS NULL ORDER BY created_at DESC LIMIT 200"),
   ]);
   return {
@@ -670,6 +731,24 @@ async function adminOverview() {
     conflicts: c.rows,
   };
 }
+// Giao lại nhiệm vụ cho cán bộ khác (hoặc để trống = cán bộ địa bàn tự nhận). Người được giao phải phụ trách xã của nhiệm vụ.
+// Kết quả đã nộp giữ nguyên; nhiệm vụ đang làm dở quay về “Mới giao” để người mới nhận lại; lịch sử ghi người giao, người cũ, người mới.
+async function reassignAssignment(user, id, assigneeId, note) {
+  requireDb();
+  const a = await getAssignment(id);
+  need(a && !['approved', 'cancelled', 'submitted'].includes(a.status), 409, 'BAD_STATE', 'Chỉ giao lại được nhiệm vụ chưa nộp kết quả và chưa huỷ.');
+  const to = assigneeId ? store.get('users', assigneeId) : null;
+  need(!assigneeId || (to && to.role === 'specialist' && to.active), 400, 'VALIDATION', 'Người được giao phải là cán bộ chuyên môn đang hoạt động.');
+  need(!to || inScope(to.scope, a.scope_id), 400, 'OUT_OF_SCOPE', `Cán bộ ${to ? to.username : ''} không phụ trách địa bàn của nhiệm vụ này.`);
+  need(!to || to.id !== a.assignee_id, 400, 'VALIDATION', 'Nhiệm vụ đang giao cho chính cán bộ này.');
+  const from = a.assignee || null;
+  await db.query(`UPDATE mobile.field_assignments SET assignee_id = $2, status = 'assigned', version = version + 1, updated_at = now(), history = history || $3::jsonb WHERE id = $1`,
+    [a.id, to ? to.id : null, JSON.stringify([{ at: new Date().toISOString(), by: user.username, status: 'assigned', note: `Giao lại: ${from || 'cán bộ địa bàn'} → ${to ? to.username : 'cán bộ địa bàn tự nhận'}${note ? ` – ${String(note).slice(0, 200)}` : ''}` }])]);
+  store.audit(user, 'field.assign.reassign', a.code, { from, to: to ? to.username : null });
+  // người mới nhận thông báo “Nhiệm vụ mới” qua notifier (nhận ra lần đổi người nhờ độ dài lịch sử thay đổi)
+  return getAssignment(a.id);
+}
+
 async function cancelAssignment(user, id) {
   requireDb();
   const a = await getAssignment(id);
@@ -680,9 +759,9 @@ async function cancelAssignment(user, id) {
 }
 
 module.exports = {
-  FieldError, FOREST_TYPES, VERDICTS, CHANGE_CAUSES, ASSIGNMENT_STATUS,
+  FieldError, FOREST_TYPES, VERDICTS, CHANGE_CAUSES, ASSIGNMENT_STATUS, LOCATION_CHECKS,
   presign, receiveUpload, attachmentFor, createReport, myReports, ownView,
-  createAssignment, getAssignment, listAssignments, openAssignment, changeAssignment, cancelAssignment,
+  createAssignment, getAssignment, listAssignments, openAssignment, changeAssignment, cancelAssignment, reassignAssignment,
   createSurvey, getSurvey, listSurveys, updateSurvey, reviewSurvey,
   createVerification, getVerification, listVerifications, reviewVerification,
   syncBatch, conflicts, resolveConflict, changes, registerDevice, notifications, markRead, adminOverview, UPLOAD_DIR,

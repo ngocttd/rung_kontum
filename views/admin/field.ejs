@@ -2,7 +2,12 @@
 <% const aB = { assigned: 'b-orange', accepted: 'b-blue', in_progress: 'b-blue', submitted: 'b-purple', approved: 'b-green', returned: 'b-red', cancelled: 'b-gray' };
    const rB = { pending: 'b-orange', approved: 'b-green', rejected: 'b-red', pending_review: 'b-orange' };
    const pendingV = verifications.filter(v => v.review_status === 'pending').length, pendingS = surveys.filter(s => s.status === 'pending_review').length;
-   const KIND = { hotspot: 'Điểm nóng', candidate: 'Biến động', report: 'Phản ánh', survey: 'Khảo sát' }; %>
+   const KIND = { hotspot: 'Điểm nóng', candidate: 'Biến động', report: 'Phản ánh', survey: 'Khảo sát', fire_check: 'Kiểm tra cháy tại vị trí', change_check: 'Kiểm tra mất rừng tại vị trí' };
+   // loại nhiệm vụ khi giao: theo đối tượng có sẵn, hoặc kiểm tra tại một vị trí chọn trên bản đồ
+   const KIND_OPT = [['Theo đối tượng có sẵn', [['hotspot', 'Xác minh điểm nóng / điểm cháy'], ['candidate', 'Xác minh vùng biến động nghi vấn'], ['report', 'Xác minh phản ánh']]],
+     ['Kiểm tra tại một vị trí (chọn trên bản đồ)', [['fire_check', 'Xác định cháy rừng tại vị trí'], ['change_check', 'Xác định biến động / mất rừng tại vị trí'], ['survey', 'Kiểm tra, khảo sát hiện trạng rừng tại vị trí']]]];
+   // kết quả chờ duyệt của từng nhiệm vụ (xác minh hoặc khảo sát) – để duyệt ngay trên dòng nhiệm vụ
+   const pendOf = (a) => verifications.find(v => v.assignment_id === a.id && v.review_status === 'pending') || surveys.find(s => s.assignment_id === a.id && s.status === 'pending_review'); %>
 <div class="adm-tabs">
   <a href="?tab=nhiem-vu" class="<%= tab === 'nhiem-vu' ? 'on' : '' %>">Nhiệm vụ · <%= assignments.length %></a>
   <a href="?tab=xac-minh" class="<%= tab === 'xac-minh' ? 'on' : '' %>">Kết quả xác minh<%= pendingV ? ` · ${pendingV} chờ duyệt` : '' %></a>
@@ -12,7 +17,25 @@
 <% if (!dbOn) { %><div class="note">Chức năng hiện trường MobileGIS cần cơ sở dữ liệu PostgreSQL/PostGIS.</div><% } %>
 
 <% if (tab === 'nhiem-vu') { %>
-<div class="grid" style="grid-template-columns:minmax(0,1fr) 380px">
+  <details class="card" id="giao" style="margin-bottom:14px" <%= prefill.kind || prefill.ref ? 'open' : '' %>><summary class="card-h" style="cursor:pointer;list-style:none"><h2><%- ic('plus-lg') %> Giao nhiệm vụ mới</h2><span class="more muted" style="font-weight:400">xác minh đối tượng có sẵn, hoặc kiểm tra cháy / mất rừng / hiện trạng tại một vị trí chọn trên bản đồ <%- ic('chevron-down') %></span></summary>
+    <div class="card-b"><% if (!can('tasks.assign')) { %><div class="note info">Giao nhiệm vụ do cán bộ chuyên môn hoặc lãnh đạo thực hiện.</div><% } else { %>
+      <form method="post" action="/quan-tri/hien-truong/giao" class="grid" style="gap:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="field"><span>Loại nhiệm vụ</span><select class="input" name="kind" id="f-kind">
+          <% KIND_OPT.forEach(([g, opts]) => { %><optgroup label="<%= g %>"><% opts.forEach(([k, l]) => { %><option value="<%= k %>" <%= prefill.kind === k ? 'selected' : '' %>><%= l %></option><% }) %></optgroup><% }) %></select></label>
+        <label class="field" data-ref-only><span>Mã đối tượng (điểm nóng, biến động, mã phản ánh)</span><input class="input" name="ref_id" value="<%= prefill.ref %>" placeholder="VD: PA-2026-0001"></label>
+        <label class="field"><span>Tiêu đề (để trống = tự sinh)</span><input class="input" name="title" maxlength="300"></label>
+        <label class="field"><span>Hướng dẫn cho cán bộ</span><textarea class="input" name="instructions" rows="3" placeholder="Nội dung cần kiểm tra, bằng chứng cần thu thập…"></textarea></label>
+        <label class="field"><span>Giao cho</span><select class="input" name="assignee_id"><option value="">Cán bộ phụ trách địa bàn tự nhận</option>
+          <% specialists.forEach(u => { const c = communes.find(x => x.code === u.scope); %><option value="<%= u.id %>"><%= u.name || u.username %> (<%= c ? c.fullName : 'toàn vùng' %>)</option><% }) %></select></label>
+        <label class="field"><span>Địa bàn (khảo sát không gắn đối tượng)</span><select class="input" name="scope_id"><option value="">Theo vị trí đối tượng</option><% communes.forEach(c => { %><option value="<%= c.code %>"><%= c.fullName %></option><% }) %></select></label>
+        <div data-point-only hidden style="grid-column:1 / -1"><div class="src" style="margin-bottom:4px">Chạm bản đồ để chọn vị trí cần kiểm tra (hoặc nhập toạ độ bên dưới).</div><div class="map-shell" style="height:240px;margin-bottom:6px"><div id="pick-map" class="map"></div></div></div>
+        <div class="grid cols-2" style="gap:8px"><label class="field"><span>Vĩ độ</span><input class="input" name="lat" inputmode="decimal" placeholder="14.6"></label><label class="field"><span>Kinh độ</span><input class="input" name="lon" inputmode="decimal" placeholder="108.0"></label></div>
+        <label class="field"><span>Hạn hoàn thành</span><input class="input" type="datetime-local" name="due_at"></label>
+        <button class="btn btn-primary"><%- ic('send-fill') %> Giao nhiệm vụ</button>
+        <p class="src">Cán bộ nhận nhiệm vụ trên ứng dụng MobileGIS (mục Nhiệm vụ), đến hiện trường thu GPS, ảnh và nộp kết quả. Cán bộ được giới hạn theo địa bàn chỉ thấy nhiệm vụ trong xã mình.</p>
+      </form><% } %></div></details>
+<div>
   <section class="card"><div class="card-h"><h2><%- ic('geo-alt-fill') %> Nhiệm vụ hiện trường</h2><span class="more muted" style="font-weight:400">Mới giao → Đã nhận → Đang thực hiện → Đã nộp → Đã duyệt / Trả lại</span></div>
     <div class="card-b table-wrap"><% if (!assignments.length) { %><div class="empty-state">Chưa có nhiệm vụ. Giao nhiệm vụ từ khung bên phải hoặc từ trang Cảnh báo.</div><% } else { %>
     <table class="tbl" data-page-size="15"><thead><tr><th>Mã</th><th>Loại</th><th>Nội dung</th><th>Địa bàn</th><th>Người thực hiện</th><th>Hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
@@ -21,26 +44,20 @@
         <td><%= c ? c.fullName : (a.scope_id || 'Toàn vùng') %></td><td><%= a.assignee_name || a.assignee || 'Cán bộ địa bàn nhận' %></td>
         <td><%= a.due_at ? fmt.dateTime(a.due_at) : '—' %><% if (a.overdue) { %><div class="src" style="color:#c0392b">Quá hạn</div><% } %></td>
         <td><span class="badge <%= aB[a.status] %>"><%= AS[a.status] %></span></td>
-        <td><% if (can('tasks.assign') && !['approved','cancelled'].includes(a.status)) { %><form method="post" action="/quan-tri/hien-truong/<%= a.id %>/huy" onsubmit="return confirm('Huỷ nhiệm vụ <%= a.code %>?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-sm">Huỷ</button></form><% } %></td></tr><% }) %>
+        <td><% if (can('tasks.assign') && !['approved','cancelled','submitted'].includes(a.status)) { const okSp = specialists.filter(u => !u.scope || String(u.scope).split(',').includes(String(a.scope_id))); %><form method="post" action="/quan-tri/hien-truong/<%= a.id %>/giao-lai" class="inline-form" style="margin-bottom:4px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+            <select class="input" name="assignee_id" style="padding:3px 6px;font-size:12.5px;max-width:190px" title="Chỉ liệt kê cán bộ phụ trách xã của nhiệm vụ"><option value="">Cán bộ địa bàn tự nhận</option><% okSp.forEach(u => { %><option value="<%= u.id %>" <%= u.id === a.assignee_id ? 'selected' : '' %>><%= u.name || u.username %><%= u.scope ? '' : ' (toàn vùng)' %></option><% }) %></select>
+            <button class="btn btn-outline btn-sm">Giao lại</button></form><% } %>
+          <% const pr = a.status === 'submitted' ? pendOf(a) : null; if (pr) { const isV = pr.verdict !== undefined; const mine = (isV ? pr.verifier_id : pr.surveyor_id) === user.id; %>
+            <div style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px;min-width:260px">
+              <div class="src">Kết quả <b><%= pr.code %></b>: <%= isV ? pr.verdict_label : ((pr.geom_type === 'polygon' ? 'vùng ' : pr.geom_type === 'line' ? 'tuyến ' : 'điểm ') + (pr.forest_type_label || '') + (pr.area_ha ? ` · ${Number(pr.area_ha).toFixed(2)} ha` : '') + (pr.measure_method === 'gps_track' ? ' · đo bằng vết GPS' : '')) %> · <%= isV ? pr.verifier : pr.surveyor %>
+                · <a href="?tab=<%= isV ? 'xac-minh' : 'khao-sat' %>"><%= isV ? 'xem bằng chứng' : 'xem chi tiết' %></a></div>
+              <% if (can('field.review') && !mine) { %><form method="post" action="/quan-tri/hien-truong/<%= isV ? 'xac-minh' : 'khao-sat' %>/<%= pr.id %>" class="inline-form" style="margin-top:4px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="nhiem-vu">
+                <input class="input" name="note" placeholder="Ý kiến (bắt buộc khi trả lại)" style="padding:3px 6px;font-size:12.5px;min-width:140px"><button class="btn btn-primary btn-sm" name="decision" value="approved">Duyệt</button><button class="btn btn-outline btn-sm" name="decision" value="rejected" onclick="if(!this.form.note.value.trim()){alert('Ghi lý do trả lại');return false}">Trả lại</button></form>
+              <% } else { %><div class="src" style="margin-top:2px"><%= mine ? 'Không tự duyệt kết quả của chính mình.' : 'Cán bộ chuyên môn khác hoặc lãnh đạo duyệt.' %></div><% } %>
+            </div><% } %>
+          <% if (can('tasks.assign') && !['approved','cancelled'].includes(a.status)) { %><form method="post" action="/quan-tri/hien-truong/<%= a.id %>/huy" onsubmit="return confirm('Huỷ nhiệm vụ <%= a.code %>?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-sm">Huỷ</button></form><% } %></td></tr><% }) %>
     </tbody></table><% } %></div></section>
 
-  <section class="card" id="giao"><div class="card-h"><h2><%- ic('plus-lg') %> Giao nhiệm vụ</h2></div>
-    <div class="card-b"><% if (!can('tasks.assign')) { %><div class="note info">Giao nhiệm vụ do cán bộ chuyên môn hoặc lãnh đạo thực hiện.</div><% } else { %>
-      <form method="post" action="/quan-tri/hien-truong/giao" class="grid" style="gap:10px">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <label class="field"><span>Loại nhiệm vụ</span><select class="input" name="kind" id="f-kind">
-          <% Object.entries(KIND).forEach(([k, l]) => { %><option value="<%= k %>" <%= prefill.kind === k ? 'selected' : '' %>><%= l === 'Khảo sát' ? 'Khảo sát / cập nhật hiện trạng' : 'Xác minh ' + l.toLowerCase() %></option><% }) %></select></label>
-        <label class="field"><span>Mã đối tượng (điểm nóng, biến động, mã phản ánh)</span><input class="input" name="ref_id" value="<%= prefill.ref %>" placeholder="VD: PA-2026-0001"></label>
-        <label class="field"><span>Tiêu đề (để trống = tự sinh)</span><input class="input" name="title" maxlength="300"></label>
-        <label class="field"><span>Hướng dẫn cho cán bộ</span><textarea class="input" name="instructions" rows="3" placeholder="Nội dung cần kiểm tra, bằng chứng cần thu thập…"></textarea></label>
-        <label class="field"><span>Giao cho</span><select class="input" name="assignee_id"><option value="">Cán bộ phụ trách địa bàn tự nhận</option>
-          <% specialists.forEach(u => { const c = communes.find(x => x.code === u.scope); %><option value="<%= u.id %>"><%= u.name || u.username %> (<%= c ? c.fullName : 'toàn vùng' %>)</option><% }) %></select></label>
-        <label class="field"><span>Địa bàn (khảo sát không gắn đối tượng)</span><select class="input" name="scope_id"><option value="">Theo vị trí đối tượng</option><% communes.forEach(c => { %><option value="<%= c.code %>"><%= c.fullName %></option><% }) %></select></label>
-        <div class="grid cols-2" style="gap:8px"><label class="field"><span>Vĩ độ</span><input class="input" name="lat" inputmode="decimal" placeholder="14.6"></label><label class="field"><span>Kinh độ</span><input class="input" name="lon" inputmode="decimal" placeholder="108.0"></label></div>
-        <label class="field"><span>Hạn hoàn thành</span><input class="input" type="datetime-local" name="due_at"></label>
-        <button class="btn btn-primary"><%- ic('send-fill') %> Giao nhiệm vụ</button>
-        <p class="src">Cán bộ nhận nhiệm vụ trên ứng dụng MobileGIS (mục Nhiệm vụ), đến hiện trường thu GPS, ảnh và nộp kết quả. Cán bộ được giới hạn theo địa bàn chỉ thấy nhiệm vụ trong xã mình.</p>
-      </form><% } %></div></section>
 </div>
 <% } %>
 
@@ -86,4 +103,30 @@
   <p class="src">Hệ thống không ghi đè âm thầm: người dùng tự chọn giữ bản trên máy chủ hoặc áp dụng thay đổi của mình trong ứng dụng (mục Đồng bộ).</p></div></section>
 <% } %>
 <%- include('_bottom') %>
+<% if (tab === 'nhiem-vu' && can('tasks.assign')) { %>
+<%- include('../partials/mapjs') %>
+<script>
+(function () {
+  // loại theo đối tượng: hiện ô mã đối tượng; loại tại vị trí: hiện bản đồ chọn điểm, ô toạ độ bắt buộc
+  const kind = document.getElementById('f-kind'); const f = kind.form; const AT = ['fire_check', 'change_check', 'survey'];
+  let v = null; let marker = null;
+  const put = (lng, lat) => { f.lat.value = lat.toFixed(6); f.lon.value = lng.toFixed(6); if (marker) marker.setLngLat([lng, lat]); else marker = new mapboxgl.Marker({ color: '#e11d48' }).setLngLat([lng, lat]).addTo(v.map); };
+  const sync = () => {
+    const at = AT.includes(kind.value);
+    f.querySelectorAll('[data-ref-only]').forEach((x) => { x.hidden = at; });
+    f.querySelectorAll('[data-point-only]').forEach((x) => { x.hidden = !at; });
+    f.ref_id.required = !at; f.lat.required = kind.value !== 'survey' && at; f.lon.required = f.lat.required;
+    if (at && !v) {
+      v = KT.createMap('pick-map', { basemap: 'satellite' });
+      if (v) { v.define('communes', KT.layers.communes(v)).define('province', KT.layers.province()); v.map.on('click', (e) => put(e.lngLat.lng, e.lngLat.lat)); }
+    }
+    if (v) setTimeout(() => v.map.resize(), 50);
+  };
+  kind.addEventListener('change', sync);
+  document.getElementById('giao').addEventListener('toggle', () => { if (v) setTimeout(() => v.map.resize(), 50); });
+  ['lat', 'lon'].forEach((n) => f[n].addEventListener('change', () => { const la = Number(f.lat.value), lo = Number(f.lon.value); if (v && la && lo) { put(lo, la); v.map.flyTo({ center: [lo, la], zoom: 13 }); } }));
+  sync();
+})();
+</script>
+<% } %>
 </body></html>

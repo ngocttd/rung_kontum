@@ -5,7 +5,9 @@ import '../../app/theme.dart';
 import '../../app/layout.dart';
 import '../../core/format.dart';
 import '../../core/outbox.dart';
+import '../../core/session.dart';
 import '../../widgets/common.dart';
+import '../field/offline_field.dart';
 
 /// M17 – Đồng bộ ngoại tuyến: hàng đợi, trạng thái từng bản ghi, gửi lại, xử lý xung đột (không ghi đè âm thầm).
 class SyncPage extends ConsumerWidget {
@@ -42,6 +44,9 @@ class SyncPage extends ConsumerWidget {
         const SizedBox(height: 6),
         const SourceNote('Mỗi bản ghi có mã duy nhất (client_uuid): gửi lại nhiều lần không tạo hồ sơ trùng. Khi dữ liệu trên máy chủ đã thay đổi, hệ thống không tự ghi đè – bạn chọn cách xử lý.'),
         const SizedBox(height: 10),
+        if (ref.watch(sessionProvider).user?.can('field.survey') == true || ref.watch(sessionProvider).user?.can('tasks.assign') == true) ...[const OfflinePackList(), const SizedBox(height: 10)],
+        const Text('Hàng đợi gửi và lịch sử gửi', style: TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
         if (o.items.isEmpty) const EmptyView('Không có bản ghi nào trong hàng đợi', icon: Icons.cloud_done_outlined),
         for (final it in o.items) _ItemCard(it),
       ]),

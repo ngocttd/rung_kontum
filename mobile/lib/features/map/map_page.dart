@@ -128,6 +128,18 @@ class _MapPageState extends ConsumerState<MapPage> {
       context.push('/object', extra: ObjectRef(kind: 'feature', id: hit.layerId, props: props, point: p));
       return;
     }
+    if (on.contains('candidates')) {
+      final cg = ref.read(candidatesProvider).asData?.value.data;
+      for (final f in ((cg?['features'] as List?) ?? const []).cast<Map>()) {
+        final props = (f['properties'] as Map).cast<String, dynamic>();
+        if (candWindow.isNotEmpty && props['window'] != candWindow) continue;
+        final g = f['geometry'] as Map?;
+        if (g != null && pointInGeometry(p.longitude, p.latitude, g)) {
+          context.push('/object', extra: ObjectRef(kind: 'candidate', id: props['id'].toString(), props: {...props, 'geometry': g}, point: p));
+          return;
+        }
+      }
+    }
     final geo = ref.read(communesGeoProvider).asData?.value.data;
     if (geo == null || !on.contains('communes')) return;
     for (final f in (geo['features'] as List).cast<Map>()) {
@@ -780,29 +792,70 @@ class _HotspotsLayer extends ConsumerWidget {
   }
 }
 
-class _CandidatesLayer extends ConsumerWidget {
+/// Vùng biến động nghi vấn: vẽ RANH VÙNG (tô theo trạng thái xác minh); khi thu nhỏ (vùng chỉ vài điểm ảnh) thêm chấm tâm để dễ thấy và chạm.
+/// Chạm vào trong ranh vùng cũng mở chi tiết (xử lý ở [_MapPageState._tap]).
+class _CandidatesLayer extends ConsumerStatefulWidget {
   const _CandidatesLayer({this.window = ''});
   final String window;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final g = ref.watch(candidatesProvider).asData?.value.data;
-    if (g == null) return const SizedBox.shrink();
-    final markers = <Marker>[];
+  ConsumerState<_CandidatesLayer> createState() => _CandidatesLayerState();
+}
+
+class _CandidatesLayerState extends ConsumerState<_CandidatesLayer> {
+  Object? _src;
+  String? _win;
+  List<Polygon> _polys = const [];
+  List<({LatLng pt, Map<String, dynamic> p, Map geometry})> _items = const [];
+
+  void _prepare(Map g) {
+    final polys = <Polygon>[];
+    final items = <({LatLng pt, Map<String, dynamic> p, Map geometry})>[];
     for (final f in (g['features'] as List).cast<Map>()) {
       final p = (f['properties'] as Map).cast<String, dynamic>();
-      if (p['lat'] == null || (window.isNotEmpty && p['window'] != window)) continue;
-      final pt = LatLng((p['lat'] as num).toDouble(), (p['lon'] as num).toDouble());
-      markers.add(Marker(
-        point: pt,
-        width: 26,
-        height: 26,
-        child: GestureDetector(
-          onTap: () => context.push('/object', extra: ObjectRef(kind: 'candidate', id: p['id'].toString(), props: {...p, 'geometry': f['geometry']}, point: pt)),
-          child: Container(decoration: BoxDecoration(color: StatusChip.toneOf(p['status'] as String?).withValues(alpha: .85), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)), child: const Icon(Icons.park, size: 14, color: Colors.white)),
-        ),
-      ));
+      if (widget.window.isNotEmpty && p['window'] != widget.window) continue;
+      final geom = f['geometry'] as Map?;
+      final color = StatusChip.toneOf(p['status'] as String?);
+      if (geom != null && (geom['type'] == 'Polygon' || geom['type'] == 'MultiPolygon')) {
+        final polysCoords = geom['type'] == 'Polygon' ? [geom['coordinates'] as List] : (geom['coordinates'] as List).cast<List>();
+        for (final poly in polysCoords) {
+          final rings = [for (final r in poly) [for (final c in r as List) LatLng(((c as List)[1] as num).toDouble(), (c[0] as num).toDouble())]];
+          if (rings.isEmpty || rings.first.length < 3) continue;
+          polys.add(Polygon(points: rings.first, holePointsList: rings.length > 1 ? rings.sublist(1) : null, color: color.withValues(alpha: .35), borderColor: color, borderStrokeWidth: 1.6));
+        }
+      }
+      if (p['lat'] != null && geom != null) items.add((pt: LatLng((p['lat'] as num).toDouble(), (p['lon'] as num).toDouble()), p: p, geometry: geom));
     }
-    return MarkerLayer(markers: markers);
+    _polys = polys;
+    _items = items;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = ref.watch(candidatesProvider).asData?.value.data;
+    if (g == null) return const SizedBox.shrink();
+    if (!identical(g, _src) || _win != widget.window) {
+      _src = g;
+      _win = widget.window;
+      _prepare(g);
+    }
+    final zoom = MapCamera.of(context).zoom;
+    return Stack(children: [
+      PolygonLayer(polygons: _polys),
+      // thu nhỏ dưới mức 12: vùng 1–50 ha chỉ còn vài điểm ảnh → thêm chấm tâm; phóng to thì chỉ còn ranh vùng
+      if (zoom < 12)
+        MarkerLayer(markers: [
+          for (final it in _items)
+            Marker(
+              point: it.pt,
+              width: zoom < 10 ? 16 : 22,
+              height: zoom < 10 ? 16 : 22,
+              child: GestureDetector(
+                onTap: () => context.push('/object', extra: ObjectRef(kind: 'candidate', id: it.p['id'].toString(), props: {...it.p, 'geometry': it.geometry}, point: it.pt)),
+                child: Container(decoration: BoxDecoration(color: StatusChip.toneOf(it.p['status'] as String?).withValues(alpha: .85), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2))),
+              ),
+            ),
+        ]),
+    ]);
   }
 }
 

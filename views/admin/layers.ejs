@@ -3,7 +3,7 @@
    const kindL = { overlay: 'Ảnh/raster', map: 'Bản đồ chuyên đề', vector: 'Vector', choro: 'Tô màu theo xã', custom: 'Vector bổ sung' };
    const srcL = { system: 'Hệ thống', auto: 'Tự sinh theo lịch', map: 'Bản đồ PDF/GeoTIFF', custom: 'Tải lên' };
    const edit = can('data.manage'); const fmtL = { '.zip': 'Shapefile', '.xlsx': 'Excel', '.csv': 'CSV', '.geojson': 'GeoJSON', '.json': 'GeoJSON' }; %>
-<div class="adm-tabs"><a class="on" href="/quan-tri/du-lieu">Lớp dữ liệu bản đồ (<%= catalog.filter(i => !i.deleted).length %>)</a><a href="/quan-tri/du-lieu/danh-muc">Danh mục nhóm lớp (<%= groups.length %>)</a><a href="#vector">Lớp vector bổ sung (<%= custom.length %>)</a><% if (edit) { %><a href="#them">Nhập lớp (Shapefile / MapInfo / KML / GeoJSON / Excel)</a><% } %><a href="/tai-du-lieu" target="_blank"><%- ic('download') %> Tải dữ liệu (vector, raster)</a><a href="/quan-tri/du-lieu/api">API chia sẻ</a></div>
+<div class="adm-tabs"><a class="on" href="/quan-tri/du-lieu">Lớp dữ liệu bản đồ (<%= catalog.filter(i => !i.deleted).length %>)</a><a href="/quan-tri/du-lieu/danh-muc">Danh mục nhóm lớp (<%= groups.length %>)</a><a href="#vector">Lớp vector bổ sung (<%= custom.length %>)</a><% if (edit) { %><a href="#them">Nhập lớp (Shapefile / MapInfo / KML / GeoJSON / Excel)</a><% } %><a href="/tai-du-lieu" target="_blank"><%- ic('download') %> Tải dữ liệu (vector, raster)</a><a href="/quan-tri/du-lieu/dich-vu">Dịch vụ WMS/WFS được cấp</a><a href="/quan-tri/du-lieu/api">API chia sẻ</a></div>
 
 <section class="card" id="danh-muc">
   <div class="card-h"><h2><%- ic('layers-fill') %> Lớp dữ liệu bản đồ</h2><a class="btn btn-outline btn-sm" style="margin-left:auto" href="/quan-tri/du-lieu/danh-muc"><%- ic('collection-fill') %> Quản lý danh mục nhóm</a></div>

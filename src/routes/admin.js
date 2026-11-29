@@ -79,7 +79,7 @@ r.get('/', requirePerm('dashboard.view'), (req, res) => {
 r.get('/du-lieu', requirePerm('dashboard.view'), async (req, res, next) => {
   try {
     const catalog = require('../services/layerCatalog');
-    res.render('admin/layers', { title: 'Quản lý dữ liệu không gian', section: 'layers', catalog: await catalog.full(), groups: catalog.groups(),
+    res.render('admin/layers', { title: 'Quản lý dữ liệu không gian', section: 'layers', catalog: await catalog.full({ overlays: repo.overlays({ internal: true }) }), groups: catalog.groups(),
       custom: repo.customLayers(true), manifest: readJson(path.join(paths.boundaries, 'manifest.json')) });
   } catch (e) { next(e); }
 });
@@ -137,6 +137,47 @@ r.post('/du-lieu/lop/:id/mac-dinh', requirePerm('data.manage'), (req, res) => {
   flash(req, 'ok', 'Đã khôi phục cấu hình mặc định của lớp.');
   return res.redirect('/quan-tri/du-lieu#danh-muc');
 });
+// ---------- nguồn dịch vụ WMS / WFS được cấp (tích hợp dữ liệu từ phần mềm hiện có của Kiểm lâm) ----------
+r.get('/du-lieu/dich-vu', requirePerm('dashboard.view'), (req, res) => {
+  const svc = require('../services/mapServices');
+  const layerOf = (id) => store.get('layers', id);
+  res.render('admin/map-services', { title: 'Dịch vụ WMS / WFS được cấp', section: 'layers', services: svc.list().map(svc.view), DISPLAY: svc.DISPLAY, AUTH: svc.AUTH,
+    running: Object.fromEntries(svc.list().map((s) => [s.id, svc.isRunning(s.id)])), layerOf, edit: req.query.sua || null });
+});
+const svcBack = (req, res, id) => res.redirect(`/quan-tri/du-lieu/dich-vu${id ? `#dv-${id}` : ''}`);
+r.post('/du-lieu/dich-vu', requirePerm('data.manage'), (req, res) => {
+  try { const s = require('../services/mapServices').save(me(req), null, req.body); flash(req, 'ok', `Đã thêm nguồn “${s.title}”. Bấm “Kiểm tra kết nối” để xác nhận máy chủ nguồn cho truy cập.`); return svcBack(req, res, s.id); } catch (e) { flash(req, 'error', e.message); return svcBack(req, res); }
+});
+r.post('/du-lieu/dich-vu/:id', requirePerm('data.manage'), (req, res) => {
+  const svc = require('../services/mapServices');
+  try { svc.save(me(req), req.params.id, req.body); svc.clearCache(req.params.id); flash(req, 'ok', 'Đã lưu nguồn dịch vụ (bộ đệm ô ảnh đã làm mới).'); } catch (e) { flash(req, 'error', e.message); }
+  return svcBack(req, res, req.params.id);
+});
+r.post('/du-lieu/dich-vu/:id/kiem-tra', requirePerm('data.manage'), async (req, res) => {
+  try {
+    const out = await require('../services/mapServices').check(me(req), req.params.id);
+    const w = out.wms && (out.wms.ok ? `WMS kết nối được (${out.wms.layers} lớp${out.wms.has_layer === false ? ' – KHÔNG thấy lớp đã khai báo' : ''})` : `WMS lỗi: ${out.wms.message}`);
+    const f = out.wfs && (out.wfs.ok ? `WFS kết nối được${out.wfs.total !== undefined && out.wfs.total !== null ? ` (${out.wfs.total.toLocaleString('vi-VN')} đối tượng theo bộ lọc)` : ''}` : `WFS lỗi: ${out.wfs.message}`);
+    flash(req, out.ok ? 'ok' : 'error', [w, f].filter(Boolean).join(' · '));
+  } catch (e) { flash(req, 'error', e.message); }
+  return svcBack(req, res, req.params.id);
+});
+r.post('/du-lieu/dich-vu/:id/xoa', requirePerm('data.manage'), (req, res) => {
+  try { require('../services/mapServices').remove(me(req), req.params.id); flash(req, 'ok', 'Đã xoá nguồn dịch vụ (lớp vector đã tải về vẫn giữ ở Lớp vector bổ sung).'); } catch (e) { flash(req, 'error', e.message); }
+  return svcBack(req, res);
+});
+r.post('/du-lieu/dich-vu/:id/tai-wfs', requirePerm('data.manage'), async (req, res) => {
+  try {
+    const imp = await require('../services/mapServices').startImport(me(req), req.params.id, req.body);
+    flash(req, 'ok', `Đang tải WFS${imp.total !== null ? ` (${imp.total.toLocaleString('vi-VN')} đối tượng)` : ''} về lớp vector “Chờ duyệt” – tải theo từng trang, có giãn cách; theo dõi tiến độ trên trang này.`);
+  } catch (e) { flash(req, 'error', e.name === 'TimeoutError' ? 'Máy chủ nguồn không phản hồi.' : e.message); }
+  return svcBack(req, res, req.params.id);
+});
+r.post('/du-lieu/dich-vu/:id/dung', requirePerm('data.manage'), (req, res) => {
+  try { require('../services/mapServices').stopImport(me(req), req.params.id); flash(req, 'ok', 'Đã yêu cầu dừng – phần đã tải được giữ lại, có thể tiếp tục sau.'); } catch (e) { flash(req, 'error', e.message); }
+  return svcBack(req, res, req.params.id);
+});
+
 // trang mô tả API quản lý lớp (cho đơn vị tích hợp)
 r.get('/du-lieu/api', requirePerm('dashboard.view'), (req, res) => {
   res.render('admin/layers-api', { title: 'API quản lý lớp dữ liệu', section: 'layers', endpoints: require('./api-v1').ENDPOINTS,
@@ -287,16 +328,24 @@ r.post('/hien-truong/giao', requirePerm('tasks.assign'), async (req, res, next) 
     return res.redirect('/quan-tri/hien-truong');
   } catch (e) { try { return fieldErr(req, res, e, '/quan-tri/hien-truong'); } catch (x) { return next(x); } }
 });
+r.post('/hien-truong/:id/giao-lai', requirePerm('tasks.assign'), async (req, res, next) => {
+  try {
+    const cur = await field.getAssignment(req.params.id);
+    if (cur && denyScope(req, res, cur.scope_id)) return undefined;
+    const a = await field.reassignAssignment(me(req), req.params.id, req.body.assignee_id || null, req.body.note);
+    flash(req, 'ok', `Đã giao lại ${a.code} cho ${a.assignee || 'cán bộ địa bàn tự nhận'}.`); return res.redirect('/quan-tri/hien-truong');
+  } catch (e) { try { return fieldErr(req, res, e, '/quan-tri/hien-truong'); } catch (x) { return next(x); } }
+});
 r.post('/hien-truong/:id/huy', requirePerm('tasks.assign'), async (req, res, next) => {
   try { await field.cancelAssignment(me(req), req.params.id); flash(req, 'ok', 'Đã huỷ nhiệm vụ.'); return res.redirect('/quan-tri/hien-truong'); }
   catch (e) { try { return fieldErr(req, res, e, '/quan-tri/hien-truong'); } catch (x) { return next(x); } }
 });
 r.post('/hien-truong/xac-minh/:id', requirePerm('field.review'), async (req, res, next) => {
-  try { const v = await field.reviewVerification(me(req), req.params.id, req.body.decision, req.body.note); flash(req, 'ok', `Đã ${v.review_status === 'approved' ? 'duyệt' : 'trả lại'} kết quả ${v.code}.`); return res.redirect('/quan-tri/hien-truong?tab=xac-minh'); }
+  try { const v = await field.reviewVerification(me(req), req.params.id, req.body.decision, req.body.note); flash(req, 'ok', `Đã ${v.review_status === 'approved' ? 'duyệt' : 'trả lại'} kết quả ${v.code}.${v.outcome_ref ? ` Đã tạo ${v.outcome_ref.startsWith('CH') ? 'điểm cháy' : 'vùng khoanh'} ${v.outcome_ref}.` : ''}`); return res.redirect(`/quan-tri/hien-truong?tab=${req.body.back === 'nhiem-vu' ? 'nhiem-vu' : 'xac-minh'}`); }
   catch (e) { try { return fieldErr(req, res, e, '/quan-tri/hien-truong?tab=xac-minh'); } catch (x) { return next(x); } }
 });
 r.post('/hien-truong/khao-sat/:id', requirePerm('field.review'), async (req, res, next) => {
-  try { const s = await field.reviewSurvey(me(req), req.params.id, req.body.decision, req.body.note); flash(req, 'ok', `Đã cập nhật khảo sát ${s.code}.`); return res.redirect('/quan-tri/hien-truong?tab=khao-sat'); }
+  try { const s = await field.reviewSurvey(me(req), req.params.id, req.body.decision, req.body.note); flash(req, 'ok', `Đã ${s.status === 'approved' ? 'duyệt' : 'trả lại'} khảo sát ${s.code}.`); return res.redirect(`/quan-tri/hien-truong?tab=${req.body.back === 'nhiem-vu' ? 'nhiem-vu' : 'khao-sat'}`); }
   catch (e) { try { return fieldErr(req, res, e, '/quan-tri/hien-truong?tab=khao-sat'); } catch (x) { return next(x); } }
 });
 r.get('/hien-truong/tep/:key', requirePerm('dashboard.view'), async (req, res) => {
@@ -433,9 +482,10 @@ r.post('/canh-bao/diem-nong', requirePerm('alerts.verify'), async (req, res, nex
     if (denyScope(req, res, (repo.hotspots({ staff: true }).find((h) => h.id === ref) || {}).communeCode)) return undefined;
     store.setDecision('hotspot', ref, { status, note: String(note || '').slice(0, 1000), assignee: assignee || null }, me(req));
     store.audit(me(req), 'hotspot.status', ref, { status, note });
+    const ownerNotes = status === 'confirmed' ? await require('../services/owners').autoNotifyConfirmed(me(req), 'hotspot', ref, note) : [];
     const task = status === 'assigned' && assignee ? await ensureFieldTask(req, 'hotspot', ref, assignee) : null;
     if (task && task.code) store.setDecision('hotspot', ref, { status, note: String(note || '').slice(0, 1000), assignee }, me(req)); // keep the officer's note after task creation
-    flash(req, 'ok', task && task.code ? `Đã cập nhật và giao nhiệm vụ ${task.code} trên MobileGIS cho ${assignee}.` : `Đã cập nhật trạng thái điểm nóng.${task && task.skipped ? ` (${task.skipped})` : ''}`);
+    flash(req, 'ok', (task && task.code ? `Đã cập nhật và giao nhiệm vụ ${task.code} trên MobileGIS cho ${assignee}.` : `Đã cập nhật trạng thái điểm nóng.${task && task.skipped ? ` (${task.skipped})` : ''}`) + (ownerNotes.length ? ` Đã tạo ${ownerNotes.length} thông báo cho chủ rừng (${ownerNotes.map((n) => n.owner_name).join(', ')}) – xem mục Chủ rừng để gọi điện/gửi liên kết.` : ''));
     return back(req, res, '/quan-tri/canh-bao');
   } catch (e) { return next(e); }
 });
@@ -453,13 +503,15 @@ r.post('/canh-bao/nhap-tay', requirePerm('alerts.manual'), async (req, res, next
     return next(e);
   }
 });
-r.post('/canh-bao/bien-dong', requirePerm('alerts.verify'), (req, res) => {
+r.post('/canh-bao/bien-dong', requirePerm('alerts.verify'), async (req, res) => {
   const { ref, status, note } = req.body;
   if (!Object.keys(repo.CANDIDATE_STATUS).includes(status)) return back(req, res, '/quan-tri/canh-bao?tab=bien-dong');
   if (denyScope(req, res, ((repo.changeCandidates({ staff: true }).features.find((f) => String(f.properties.id) === String(ref)) || {}).properties || {}).commune_code)) return undefined;
   store.setDecision('candidate', ref, { status, note: String(note || '').slice(0, 1000) }, me(req));
   store.audit(me(req), 'candidate.status', ref, { status, note });
-  flash(req, 'ok', 'Đã cập nhật kết quả xác minh biến động.');
+  // xác nhận mất rừng → báo chủ rừng của khu vực (nếu khu vực có chủ rừng)
+  const ownerNotes = status === 'confirmed' ? await require('../services/owners').autoNotifyConfirmed(me(req), 'candidate', ref, note) : [];
+  flash(req, 'ok', `Đã cập nhật kết quả xác minh biến động.${ownerNotes.length ? ` Đã tạo ${ownerNotes.length} thông báo cho chủ rừng (${ownerNotes.map((n) => n.owner_name).join(', ')}) – xem mục Chủ rừng để gọi điện/gửi liên kết.` : ''}`);
   return back(req, res, '/quan-tri/canh-bao?tab=bien-dong');
 });
 r.post('/canh-bao/nguy-co', requirePerm('alerts.approve'), (req, res) => {

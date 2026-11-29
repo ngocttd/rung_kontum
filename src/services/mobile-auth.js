@@ -20,6 +20,8 @@ const DEMO_USERS = {
   citizen: { username: 'demo.nguoidan', name: 'Người dân (demo)', role: 'citizen', scope: null },
   specialist: { username: 'demo.canbo', name: 'Cán bộ kiểm lâm (demo)', role: 'specialist', scope: null },
   specialist_commune: { username: 'demo.canbo.xa', name: 'Cán bộ địa bàn xã (demo)', role: 'specialist', scope: '__first_commune__' },
+  // cán bộ địa bàn thứ hai: thử phân quyền theo khu vực (địa bàn gán ở Quản trị › Người dùng)
+  specialist_area: { username: 'demo.canbo.kv', name: 'Cán bộ địa bàn khu vực (demo)', role: 'specialist', scope: '__first_commune__' },
   leader: { username: 'demo.lanhdao', name: 'Lãnh đạo (demo)', role: 'leader', scope: null },
   admin: { username: 'demo.quantri', name: 'Quản trị (demo)', role: 'admin', scope: null },
 };
@@ -213,6 +215,11 @@ async function demoLogin({ role, device_id: deviceId }) {
   store.audit({ username: u.username, role: u.role }, 'mobile.auth.demo_login', role);
   return issue(u, deviceId);
 }
-const demoRoles = () => Object.entries(DEMO_USERS).map(([key, d]) => ({ key, role: d.role, name: d.name, username: d.username }));
+// tên và địa bàn lấy theo tài khoản đã lưu (quản trị đổi ở Người dùng) để màn đăng nhập nhanh hiện đúng khu vực phụ trách
+const demoRoles = () => Object.entries(DEMO_USERS).map(([key, d]) => {
+  const u = store.find('users', (x) => x.username === d.username);
+  const names = u && u.scope ? String(u.scope).split(',').map((c) => (require('../data/repo').communes().find((x) => String(x.code) === c) || {}).name || c) : [];
+  return { key, role: d.role, name: (u && u.name) || d.name, username: d.username, scope: u ? u.scope || null : null, scope_label: names.length ? names.join(', ') : null };
+});
 
 module.exports = { verifyAccess, sidActive, revokeUser, login, register, verifyCredentials, createCitizen, refresh, logout, changePassword, demoLogin, demoEnabled, demoRoles, ensureDemoUsers, publicUser, permissionsOf, ACCESS_TTL };

@@ -106,6 +106,7 @@ if (require.main === module) {
     require('./src/services/changeRuns').start(); // phân tích biến động theo yêu cầu + kiểm soát công bố kết quả tự động
     require('./src/services/s2export').start(); // yêu cầu tải Sentinel-2 dở dang khi khởi động lại
     require('./src/services/notifier').start();
+    require('./src/services/mapServices').markInterrupted(); // lượt tải WFS dở dang khi khởi động lại → “bị ngắt”, tiếp tục được
     // HOST=127.0.0.1 khi chạy sau reverse proxy (Caddy) trên VPS – không mở cổng 3000 ra ngoài
     const server = app.listen(config.port, config.host, () => console.log(`WebGIS rừng Kon Tum: http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port}`));
     const io = require('./src/services/realtime').attach(server); // Socket.IO /mobile cho MobileGIS

@@ -229,7 +229,7 @@ class QuickLoginPanel extends ConsumerStatefulWidget {
 
 class _QuickLoginPanelState extends ConsumerState<QuickLoginPanel> {
   String? busy;
-  static const _icons = {'citizen': Icons.person_outline, 'specialist': Icons.forest_outlined, 'specialist_commune': Icons.location_city_outlined, 'leader': Icons.account_balance_outlined, 'admin': Icons.admin_panel_settings_outlined};
+  static const _icons = {'citizen': Icons.person_outline, 'specialist': Icons.forest_outlined, 'specialist_commune': Icons.location_city_outlined, 'specialist_area': Icons.map_outlined, 'leader': Icons.account_balance_outlined, 'admin': Icons.admin_panel_settings_outlined};
   static const _desc = {
     'citizen': 'Gửi, theo dõi phản ánh của mình',
     'specialist': 'Nhiệm vụ, khảo sát, xác minh – toàn vùng',
@@ -274,7 +274,7 @@ class _QuickLoginPanelState extends ConsumerState<QuickLoginPanel> {
           const Text('Tài khoản demo do máy chủ cấp; tắt khi triển khai chính thức.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 8),
           _tile(null, Icons.travel_explore, 'Khách', 'Xem bản đồ, cảnh báo, tin tức công khai'),
-          for (final r in roles) _tile(r['key'] as String, _icons[r['key']] ?? Icons.person, r['name'] as String, _desc[r['key']] ?? ''),
+          for (final r in roles) _tile(r['key'] as String, _icons[r['key']] ?? Icons.person, r['name'] as String, r['scope_label'] != null ? 'Địa bàn: ${r['scope_label']}' : _desc[r['key']] ?? ''),
           if (s.user != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Đang đăng nhập: ${s.user!.name} – ${s.user!.roleLabel}', style: const TextStyle(fontSize: 12, color: AppColors.forest))),
         ]),
       ),

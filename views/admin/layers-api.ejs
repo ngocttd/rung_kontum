@@ -1,5 +1,5 @@
 <%- include('_top') %>
-<div class="adm-tabs"><a href="/quan-tri/du-lieu">Lớp dữ liệu bản đồ</a><a href="/quan-tri/du-lieu/danh-muc">Danh mục nhóm lớp</a><a href="/quan-tri/du-lieu#vector">Lớp vector bổ sung</a><% if (can('data.manage')) { %><a href="/quan-tri/du-lieu#them">Nhập lớp</a><% } %><a class="on" href="/quan-tri/du-lieu/api">API chia sẻ</a></div>
+<div class="adm-tabs"><a href="/quan-tri/du-lieu">Lớp dữ liệu bản đồ</a><a href="/quan-tri/du-lieu/danh-muc">Danh mục nhóm lớp</a><a href="/quan-tri/du-lieu#vector">Lớp vector bổ sung</a><% if (can('data.manage')) { %><a href="/quan-tri/du-lieu#them">Nhập lớp</a><% } %><a href="/quan-tri/du-lieu/dich-vu">Dịch vụ WMS/WFS được cấp</a><a class="on" href="/quan-tri/du-lieu/api">API chia sẻ</a></div>
 <div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px">
   <section class="card">
     <div class="card-h"><h2><%- ic('code-slash') %> API chia sẻ và quản lý lớp dữ liệu (REST, JSON)</h2><a class="btn btn-outline btn-sm" style="margin-left:auto" href="/api/v1" target="_blank"><%- ic('box-arrow-up-right') %> Mô tả máy đọc (GET /api/v1)</a></div>

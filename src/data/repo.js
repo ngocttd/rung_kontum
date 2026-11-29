@@ -381,7 +381,7 @@ function ndviSeries(code) {
 // ---------- overlays, content ----------
 function preparedOverlays() { return readJson(P('web', 'overlays.json')) || []; }
 // classified layers also have XYZ tiles (scripts/build_tiles.py) so they stay sharp when zoomed in
-function overlays() {
+function overlays({ internal = false } = {}) {
   const runs = require('../services/changeRuns');
   const st = runs.auto.state();
   const list = preparedOverlays().filter((o) => o.id !== 'change-latest');
@@ -402,7 +402,7 @@ function overlays() {
   return list.map((o) => {
     const tj = readJson(path.join(ROOT, 'public', 'tiles', o.id, 'tilejson.json'));
     return tj ? { ...o, resolution: String(o.resolution || o.scale || '').replace(/\s*\(hiển thị[^)]*\)/, '') || o.resolution, tiles: { url: `/tiles/${o.id}/{z}/{x}/{y}.png`, minzoom: tj.minzoom, maxzoom: tj.maxzoom, bounds: tj.bounds } } : o;
-  });
+  }).concat(require('../services/mapServices').overlays({ internal })); // lớp WMS tích hợp từ phần mềm Kiểm lâm (internal: người xem là cán bộ)
 }
 function photos() { return readJson(P('content', 'licensed-photos.json')) || []; }
 function readiness() { return readJson(P('content', 'forecast-readiness.json')); }

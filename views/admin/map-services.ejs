@@ -1,0 +1,119 @@
+<%- include('_top') %>
+<% const canEdit = can('data.manage'); const e = (edit && services.find(s => s.id === edit)) || null; const v = e || { wms: {}, wfs: {}, grant: {}, auth: { type: 'none' } };
+   const KIND = { wms: 'WMS (ảnh bản đồ)', wfs: 'WFS (đối tượng vector)', both: 'WMS + WFS' };
+   const IST = { running: ['b-blue', 'Đang tải'], done: ['b-green', 'Xong'], partial: ['b-orange', 'Chưa trọn'], stopped: ['b-gray', 'Đã dừng'], failed: ['b-red', 'Lỗi'], interrupted: ['b-orange', 'Bị ngắt'] };
+   const anyRunning = Object.values(running).some(Boolean); %>
+<% if (anyRunning) { %><meta http-equiv="refresh" content="15"><% } %>
+<div class="adm-tabs"><a href="/quan-tri/du-lieu">Lớp dữ liệu bản đồ</a><a href="/quan-tri/du-lieu/danh-muc">Danh mục nhóm lớp</a><a href="/quan-tri/du-lieu#vector">Lớp vector bổ sung</a><a class="on" href="/quan-tri/du-lieu/dich-vu">Dịch vụ WMS/WFS được cấp (<%= services.length %>)</a><a href="/quan-tri/du-lieu/api">API chia sẻ</a></div>
+
+<div class="note info" style="margin:0 0 12px">Tích hợp dữ liệu từ <b>các phần mềm hiện có của ngành Kiểm lâm</b> (theo dõi diễn biến rừng, cơ sở dữ liệu tài nguyên rừng, phần mềm của Chi cục/Hạt…) qua dịch vụ chuẩn <b>WMS / WFS</b> (GeoServer, MapServer, ArcGIS Server).
+  Chỉ đăng ký nguồn <b>đã được cấp quyền khai thác</b> – ghi số văn bản/thoả thuận và đơn vị cấp. Mật khẩu/khoá truy cập được <b>mã hoá</b>, không hiện lại và không gửi ra trình duyệt.
+  <b>WMS</b> → lớp ảnh trong nhóm “Dữ liệu tích hợp từ phần mềm Kiểm lâm” trên Bản đồ WebGIS và MobileGIS (máy chủ này lấy ô ảnh hộ và lưu đệm).
+  <b>WFS</b> → tải đối tượng (lô rừng, chủ rừng…) về thành <b>lớp vector bổ sung “Chờ duyệt”</b>: tải từng trang nhỏ, giãn cách giữa các lần gọi để không dồn tải lên máy chủ nguồn, dừng/tiếp tục được; kiểm tra rồi mới công bố.
+  Số liệu chính thức vẫn theo đơn vị quản lý nguồn – lớp tích hợp không thay số liệu công bố trong thống kê.</div>
+
+<% if (canEdit) { %>
+<details class="card" id="them" <%= e || !services.length ? 'open' : '' %> style="margin-bottom:14px"><summary class="card-h" style="cursor:pointer"><h2><%- ic(e ? 'pencil-fill' : 'plus-lg') %> <%= e ? 'Sửa nguồn: ' + e.title : 'Thêm nguồn dịch vụ được cấp' %></h2></summary>
+  <form class="card-b" method="post" action="/quan-tri/du-lieu/dich-vu<%= e ? '/' + e.id : '' %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 14px">
+      <label class="field"><span>Tên nguồn dữ liệu *</span><input class="input" name="title" required maxlength="160" value="<%= v.title || '' %>" placeholder="Ví dụ: Lô rừng theo dõi diễn biến rừng 2024"></label>
+      <label class="field"><span>Phần mềm / đơn vị cung cấp</span><input class="input" name="provider" maxlength="200" value="<%= v.provider || '' %>" placeholder="Ví dụ: Cục Kiểm lâm – CSDL tài nguyên rừng"></label>
+      <label class="field"><span>Loại dịch vụ</span><select class="input" name="kind"><% Object.entries(KIND).forEach(([k, t]) => { %><option value="<%= k %>" <%= (v.kind || 'both') === k ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+      <label class="field" style="grid-column:1/-1"><span>Địa chỉ dịch vụ (URL) *</span><input class="input" name="url" required value="<%= v.url || '' %>" placeholder="https://máy-chủ/geoserver/workspace/ows  (không ghi tài khoản trong URL)"></label>
+      <label class="field"><span>Tên lớp (LAYERS / typeName)</span><input class="input" name="layer" value="<%= v.layer || '' %>" placeholder="workspace:ten_lop – xem danh sách sau khi Kiểm tra kết nối"></label>
+      <label class="field"><span>Trạng thái</span><select class="input" name="status"><option value="active" <%= v.status !== 'disabled' ? 'selected' : '' %>>Đang dùng</option><option value="disabled" <%= v.status === 'disabled' ? 'selected' : '' %>>Tạm dừng</option></select></label>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:14px">Căn cứ được cấp quyền khai thác *</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px">
+      <label class="field"><span>Số văn bản / thoả thuận</span><input class="input" name="grant_doc" maxlength="200" value="<%= v.grant.doc || '' %>" placeholder="Ví dụ: Công văn số …/KL-… "></label>
+      <label class="field"><span>Ngày</span><input class="input" type="date" name="grant_date" value="<%= v.grant.date || '' %>"></label>
+      <label class="field"><span>Đơn vị cấp</span><input class="input" name="grant_by" maxlength="200" value="<%= v.grant.by || '' %>"></label>
+      <label class="field"><span>Phạm vi được phép / ghi chú</span><input class="input" name="grant_note" maxlength="500" value="<%= v.grant.note || '' %>" placeholder="Ví dụ: chỉ khai thác địa bàn Kon Tum cũ, không công bố công khai"></label>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:14px">Tài khoản truy cập (nếu nguồn yêu cầu)</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px">
+      <label class="field"><span>Kiểu xác thực</span><select class="input" name="auth_type"><% Object.entries(AUTH).forEach(([k, t]) => { %><option value="<%= k %>" <%= v.auth.type === k ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+      <label class="field"><span>Tên đăng nhập (HTTP Basic)</span><input class="input" name="auth_username" autocomplete="off" value="<%= v.auth.username || '' %>"></label>
+      <label class="field"><span>Tên tiêu đề / tham số</span><input class="input" name="auth_header" placeholder="Authorization" value="<%= v.auth.header || '' %>" style="margin-bottom:4px"><input class="input" name="auth_param" placeholder="authkey" value="<%= v.auth.param || '' %>"></label>
+      <label class="field"><span>Mật khẩu / khoá <%= v.auth.has_secret ? '(đã lưu – để trống nếu giữ nguyên)' : '' %></span><input class="input" type="password" name="auth_secret" autocomplete="new-password" value="">
+        <% if (v.auth.has_secret) { %><label class="check" style="margin-top:4px"><input type="checkbox" name="auth_clear" value="1"> Xoá mật khẩu/khoá đã lưu</label><% } %></label>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:14px">Hiển thị WMS</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px">
+      <label class="field" style="grid-column:span 2"><span>Phạm vi hiển thị</span><select class="input" name="display"><% Object.entries(DISPLAY).forEach(([k, t]) => { %><option value="<%= k %>" <%= (v.wms.display || 'internal') === k ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+      <label class="field"><span>Kiểu hiển thị (STYLES)</span><input class="input" name="wms_style" value="<%= v.wms.style || '' %>"></label>
+      <label class="field"><span>Phiên bản WMS</span><select class="input" name="wms_version"><option <%= v.wms.version !== '1.3.0' ? 'selected' : '' %>>1.1.1</option><option <%= v.wms.version === '1.3.0' ? 'selected' : '' %>>1.3.0</option></select></label>
+      <label class="field"><span>Định dạng ảnh</span><select class="input" name="wms_format"><option value="image/png">PNG (trong suốt)</option><option value="image/jpeg" <%= v.wms.format === 'image/jpeg' ? 'selected' : '' %>>JPEG</option></select></label>
+      <label class="field"><span>Độ mờ</span><input class="input" type="number" step="0.05" min="0.1" max="1" name="opacity" value="<%= v.wms.opacity || 0.85 %>"></label>
+      <label class="field"><span>Mức phóng từ – đến</span><span style="display:flex;gap:6px"><input class="input" type="number" name="minzoom" min="3" max="18" value="<%= v.wms.minzoom || 6 %>"><input class="input" type="number" name="maxzoom" min="8" max="22" value="<%= v.wms.maxzoom || 19 %>"></span></label>
+      <label class="field"><span>Lưu đệm ô ảnh (giờ)</span><input class="input" type="number" name="cache_hours" min="0" max="720" value="<%= v.wms.cache_hours ?? 24 %>"></label>
+      <label class="field" style="grid-column:1/-1"><span>Bộ lọc CQL cho WMS (tuỳ chọn)</span><input class="input" name="wms_cql" value="<%= v.wms.cql || '' %>" placeholder="Ví dụ: matinh=51 AND mahuyen BETWEEN 608 AND 618"></label>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:14px">Tải dữ liệu WFS</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px">
+      <label class="field" style="grid-column:span 2"><span>Bộ lọc CQL luôn áp dụng (phạm vi được cấp)</span><input class="input" name="wfs_cql" value="<%= v.wfs.cql || '' %>" placeholder="Ví dụ: maxamoi IN (23344, 23341, …)"></label>
+      <label class="field"><span>Trường mã số (để chia trang)</span><input class="input" name="wfs_id_field" value="<%= v.wfs.id_field || '' %>" placeholder="id, objectid, gid…"></label>
+      <label class="field"><span>Số đối tượng mỗi lần gọi</span><input class="input" type="number" name="wfs_page" min="50" max="5000" value="<%= v.wfs.page || 500 %>"></label>
+      <label class="field"><span>Giãn cách giữa các lần gọi (ms)</span><input class="input" type="number" name="wfs_delay" min="200" max="60000" value="<%= v.wfs.delay_ms || 1500 %>"></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary"><%- ic('check-lg') %> <%= e ? 'Lưu thay đổi' : 'Thêm nguồn' %></button><% if (e) { %><a class="btn btn-outline" href="/quan-tri/du-lieu/dich-vu">Huỷ</a><% } %></div>
+  </form>
+</details>
+<% } %>
+
+<% if (!services.length) { %><section class="card"><div class="card-b"><div class="empty-state">Chưa có nguồn dịch vụ nào. Thêm nguồn khi đơn vị quản lý phần mềm cấp địa chỉ dịch vụ WMS/WFS (và tài khoản nếu có).</div></div></section><% } %>
+<% services.forEach(s => { const c = s.check; const run = running[s.id]; %>
+<section class="card" id="dv-<%= s.id %>" style="margin-bottom:14px">
+  <div class="card-h"><h2><%- ic(s.kind === 'wfs' ? 'database-fill' : 'layers-fill') %> <%= s.title %></h2>
+    <span class="badge <%= s.status === 'active' ? 'b-green' : 'b-gray' %>" style="margin-left:8px"><%= s.status === 'active' ? 'Đang dùng' : 'Tạm dừng' %></span>
+    <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+      <% if (canEdit) { %><form method="post" action="/quan-tri/du-lieu/dich-vu/<%= s.id %>/kiem-tra" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-sm"><%- ic('arrow-repeat') %> Kiểm tra kết nối</button></form>
+      <a class="btn btn-outline btn-sm" href="?sua=<%= s.id %>#them"><%- ic('pencil-fill') %> Sửa</a><% } %>
+      <% if (s.kind !== 'wfs' && s.layer && s.status === 'active' && s.wms.display !== 'off') { %><a class="btn btn-outline btn-sm" href="/ban-do?lop=ws-<%= s.id %>" target="_blank"><%- ic('map-fill') %> Xem trên bản đồ</a><% } %>
+      <% if (canEdit) { %><form method="post" action="/quan-tri/du-lieu/dich-vu/<%= s.id %>/xoa" style="display:inline" onsubmit="return confirm('Xoá nguồn dịch vụ này? Lớp vector đã tải về vẫn giữ.')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-sm"><%- ic('trash-fill') %></button></form><% } %>
+    </span></div>
+  <div class="card-b">
+    <table class="tbl kv" style="margin-bottom:10px"><tbody>
+      <tr><th style="width:190px">Loại · nguồn</th><td><%= KIND[s.kind] %><%= s.provider ? ' · ' + s.provider : '' %></td></tr>
+      <tr><th>Địa chỉ · lớp</th><td><code style="word-break:break-all"><%= s.url %></code><br><code><%= s.layer || '(chưa khai báo lớp)' %></code></td></tr>
+      <tr><th>Căn cứ cấp quyền</th><td><%= [s.grant.doc, s.grant.date && fmt.ymd(s.grant.date), s.grant.by].filter(Boolean).join(' · ') || '—' %><% if (s.grant.note) { %><div class="src"><%= s.grant.note %></div><% } %></td></tr>
+      <tr><th>Tài khoản truy cập</th><td><%= AUTH[s.auth.type] %><%= s.auth.username ? ' · ' + s.auth.username : '' %><%= s.auth.type !== 'none' ? (s.auth.has_secret ? ' · đã lưu khoá (mã hoá)' : ' · CHƯA nhập mật khẩu/khoá') : '' %></td></tr>
+      <% if (s.kind !== 'wfs') { %><tr><th>Hiển thị WMS</th><td><%= DISPLAY[s.wms.display] %> · mức phóng <%= s.wms.minzoom %>–<%= s.wms.maxzoom %> · đệm <%= s.wms.cache_hours %> giờ<%= s.wms.cql ? ' · lọc: ' + s.wms.cql : '' %>
+        <% if (s.tile_error) { %><div class="src" style="color:#b91c1c">Lỗi lấy ô ảnh gần nhất (<%= fmt.dateTime(s.tile_error.at) %>): <%= s.tile_error.message %></div><% } %></td></tr><% } %>
+      <tr><th>Kiểm tra gần nhất</th><td><% if (!c) { %><span class="src">chưa kiểm tra</span><% } else { %><span class="badge <%= c.ok ? 'b-green' : 'b-red' %>"><%= c.ok ? 'Kết nối được' : 'Lỗi' %></span> <span class="src"><%= fmt.dateTime(c.at) %> · <%= c.message %></span>
+        <% if (c.wms && c.wms.ok !== false) { %><div class="src">WMS: <%= c.wms.layers %> lớp<%= c.wms.has_layer === false ? ' – không thấy lớp “' + s.layer + '”' : c.wms.has_layer ? ' – có lớp đã khai báo' : '' %></div><% } %>
+        <% if (c.wfs && c.wfs.ok !== false) { %><div class="src">WFS: <%= c.wfs.types %> lớp<%= c.wfs.note ? ' (' + c.wfs.note + ')' : '' %><%= c.wfs.total !== undefined && c.wfs.total !== null ? ' · ' + fmt.num(c.wfs.total) + ' đối tượng theo bộ lọc' : '' %><%= c.wfs.geometry ? ' · hình học ' + c.wfs.geometry : '' %></div>
+          <% if (c.wfs.fields && c.wfs.fields.length) { %><div class="src">Trường: <%= c.wfs.fields.join(', ') %></div><% } %><% } %>
+        <% const lst = (c.wms && c.wms.sample) || (c.wfs && c.wfs.sample) || []; if (lst.length) { %><details><summary class="src" style="cursor:pointer">Danh sách lớp của dịch vụ (<%= lst.length %>)</summary><div class="src" style="max-height:180px;overflow:auto"><% lst.forEach(l => { %><div><code><%= l.name %></code> – <%= l.title %></div><% }) %></div></details><% } %>
+      <% } %></td></tr>
+    </tbody></table>
+    <% if (s.kind !== 'wms') { %>
+      <h3 style="margin:6px 0;font-size:14px"><%- ic('cloud-arrow-down-fill') %> Tải dữ liệu WFS về lớp vector</h3>
+      <% if (canEdit && s.layer && s.status === 'active') { %>
+      <form method="post" action="/quan-tri/du-lieu/dich-vu/<%= s.id %>/tai-wfs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;align-items:end;margin-bottom:10px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="field" style="margin:0"><span>Tên lớp tạo ra</span><input class="input" name="title" placeholder="<%= s.title %>"></label>
+        <label class="field" style="margin:0;grid-column:span 2"><span>Bộ lọc thêm cho lượt này (CQL, tuỳ chọn)</span><input class="input" name="cql" placeholder="Ví dụ: maxamoi = 23344"></label>
+        <label class="field" style="margin:0"><span>Cách chia trang</span><select class="input" name="mode"><option value="id">Theo khoảng mã số (<%= s.wfs.id_field || 'cần trường mã số' %>)</option><option value="page">Phân trang chuẩn WFS 2.0</option></select></label>
+        <label class="field" style="margin:0"><span>Mã bắt đầu</span><input class="input" type="number" name="start_id" value="0"></label>
+        <button class="btn btn-primary" <%= anyRunning ? 'disabled title="Đang có lượt tải khác"' : '' %>><%- ic('download') %> Bắt đầu tải</button>
+      </form>
+      <div class="src" style="margin-bottom:8px">Mỗi lần gọi <%= s.wfs.page %> đối tượng, giãn cách <%= (s.wfs.delay_ms / 1000).toLocaleString('vi-VN') %> giây; mỗi lần chỉ chạy một lượt tải. Lớp tạo ra ở trạng thái “Chờ duyệt” trong <a href="/quan-tri/du-lieu#vector">Lớp vector bổ sung</a>.</div>
+      <% } %>
+      <% if ((s.imports || []).length) { %><div class="table-wrap"><table class="tbl"><thead><tr><th>Bắt đầu</th><th>Bộ lọc</th><th>Tiến độ</th><th>Trạng thái</th><th>Lớp tạo ra</th><th></th></tr></thead><tbody>
+      <% s.imports.forEach(i => { const L = layerOf(i.layer_id); const pct = i.total ? Math.min(100, Math.round(i.done / i.total * 100)) : null; %><tr>
+        <td><%= fmt.dateTime(i.at) %><div class="src"><%= i.by %></div></td>
+        <td class="src" style="max-width:260px;word-break:break-all"><%= i.cql || '—' %><div><%= i.mode === 'id' ? 'chia theo ' + i.id_field : 'phân trang' %></div></td>
+        <td><b><%= fmt.num(i.done) %></b><%= i.total !== null && i.total !== undefined ? ' / ' + fmt.num(i.total) : '' %><%= pct !== null ? ' (' + pct + '%)' : '' %><div class="src"><%= fmt.num(i.requests || 0) %> lần gọi<%= i.last_at ? ' · ' + fmt.dateTime(i.last_at) : '' %></div>
+          <% if (pct !== null) { %><div style="height:6px;background:var(--line);border-radius:3px;margin-top:4px"><div style="height:6px;width:<%= pct %>%;background:var(--forest,#2e7d32);border-radius:3px"></div></div><% } %></td>
+        <td><span class="badge <%= (IST[i.status] || ['b-gray'])[0] %>"><%= (IST[i.status] || [0, i.status])[1] %></span><% if (i.error) { %><div class="src"><%= i.error %></div><% } %></td>
+        <td><% if (L) { %><a href="/quan-tri/du-lieu#vector"><%= L.title %></a><div class="src"><%= L.status === 'published' ? 'Đang công bố' : 'Chờ duyệt' %></div><% } else { %><span class="src">đã xoá</span><% } %></td>
+        <td style="white-space:nowrap"><% if (canEdit) { %>
+          <% if (i.status === 'running' && run) { %><form method="post" action="/quan-tri/du-lieu/dich-vu/<%= s.id %>/dung" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-sm"><%- ic('x-circle-fill') %> Dừng</button></form><% } %>
+          <% if (['partial', 'stopped', 'failed', 'interrupted'].includes(i.status) && L && !anyRunning) { %><form method="post" action="/quan-tri/du-lieu/dich-vu/<%= s.id %>/tai-wfs" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="resume" value="<%= i.id %>"><button class="btn btn-outline btn-sm"><%- ic('arrow-repeat') %> Tiếp tục</button></form><% } %>
+        <% } %></td>
+      </tr><% }) %></tbody></table></div><% } %>
+    <% } %>
+  </div>
+</section>
+<% }) %>
+<%- include('_bottom') %>

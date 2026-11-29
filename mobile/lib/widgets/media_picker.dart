@@ -25,6 +25,8 @@ class MediaPicker extends StatefulWidget {
   State<MediaPicker> createState() => _MediaPickerState();
 }
 
+/// Ảnh/video bằng chứng chỉ được CHỤP/QUAY TRỰC TIẾP bằng camera (không chọn từ thư viện): bảo đảm ảnh chụp tại hiện trường,
+/// đúng thời điểm và gắn toạ độ GPS lúc chụp – áp dụng cho gửi phản ánh, xác minh và khảo sát hiện trường.
 class _MediaPickerState extends State<MediaPicker> {
   final picker = ImagePicker();
 
@@ -32,7 +34,6 @@ class _MediaPickerState extends State<MediaPicker> {
     try {
       XFile? f;
       if (how == 'camera') f = await picker.pickImage(source: ImageSource.camera, imageQuality: 85, maxWidth: 2400);
-      if (how == 'gallery') f = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 2400);
       if (how == 'video') f = await picker.pickVideo(source: ImageSource.camera, maxDuration: const Duration(seconds: 60));
       if (f == null) return;
       if (how == 'video' && await f.length() > 60 * 1024 * 1024) {
@@ -41,7 +42,7 @@ class _MediaPickerState extends State<MediaPicker> {
       }
       widget.onChanged([...widget.items, PickedMedia(f, fix: widget.fix, video: how == 'video')]);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Không mở được camera/thư viện: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Không mở được camera: $e')));
     }
   }
 
@@ -50,7 +51,6 @@ class _MediaPickerState extends State<MediaPicker> {
         builder: (_) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Chụp ảnh'), onTap: () => [Navigator.pop(context), _add('camera')]),
-            ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Chọn ảnh có sẵn'), onTap: () => [Navigator.pop(context), _add('gallery')]),
             if (widget.allowVideo) ListTile(leading: const Icon(Icons.videocam_outlined), title: const Text('Quay video (≤ 60 giây)'), onTap: () => [Navigator.pop(context), _add('video')]),
           ]),
         ),
@@ -84,13 +84,13 @@ class _MediaPickerState extends State<MediaPicker> {
         ]),
       if (widget.items.length < widget.max)
         InkWell(
-          onTap: _menu,
+          onTap: widget.allowVideo ? _menu : () => _add('camera'),
           borderRadius: BorderRadius.circular(10),
           child: Container(
             width: 92,
             height: 92,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.line, width: 1.5), color: Colors.white),
-            child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo_outlined, color: AppColors.muted), Text('Thêm', style: TextStyle(fontSize: 12, color: AppColors.muted))]),
+            child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo_outlined, color: AppColors.muted), Text('Chụp', style: TextStyle(fontSize: 12, color: AppColors.muted))]),
           ),
         ),
     ]);

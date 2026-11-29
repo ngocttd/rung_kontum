@@ -65,7 +65,7 @@ r.get('/', (req, res) => {
 
 r.get('/ban-do', async (req, res) => {
   const mapLayers = await maps.publishedLayers().catch(() => []);
-  const overlays = repo.overlays();
+  const overlays = repo.overlays({ internal: Boolean(req.session.user) });
   const layerTree = await require('../services/layerCatalog').tree({ mapLayers, overlays });
   const shown = new Set(layerTree.flatMap((g) => g.items.map((i) => i.id)));
   res.render('public/map', {
@@ -81,7 +81,7 @@ r.get('/tai-nguyen-rung', async (req, res, next) => {
     const communes = repo.communes(nam).sort((a, b) => (b.official ? b.official.established_forest_ha : 0) - (a.official ? a.official.established_forest_ha : 0));
     // lớp bản đồ lấy từ danh mục lớp (quản trị chỉnh ở Dữ liệu không gian): năm lớp phủ + lớp "Hiển thị thêm"
     const mapLayers = await maps.publishedLayers().catch(() => []);
-    const overlays = repo.overlays();
+    const overlays = repo.overlays({ internal: Boolean(req.session.user) });
     const items = (await require('../services/layerCatalog').full({ mapLayers, overlays })).filter((i) => !i.hidden);
     const byMap = Object.fromEntries(mapLayers.map((m) => [`m-${m.id}`, m]));
     const years = {};
@@ -406,6 +406,35 @@ r.get('/ban-do-chuyen-de/tiles/:id/:z/:x/:y.png', async (req, res, next) => {
     if (!f) return res.status(404).end();
     res.set('Cache-Control', req.session.user ? 'private, max-age=300' : 'public, max-age=86400');
     return fs.existsSync(f) ? res.type('image/png').sendFile(f) : res.status(204).end();
+  } catch (e) { return next(e); }
+});
+
+// Ô ảnh lớp WMS tích hợp từ phần mềm Kiểm lâm: máy chủ này gọi nguồn hộ (kèm tài khoản được cấp) và lưu đệm.
+// Lớp “chỉ cán bộ”: cần phiên đăng nhập quản trị hoặc mã truy cập MobileGIS của cán bộ.
+async function staffViewer(req) {
+  if (req.session && req.session.user) return true;
+  const h = req.get('authorization') || '';
+  if (!h.startsWith('Bearer ')) return false;
+  const auth = require('../services/mobile-auth');
+  const p = auth.verifyAccess(h.slice(7));
+  if (!p || !(await auth.sidActive(p.sid))) return false;
+  const u = store.get('users', p.sub);
+  return Boolean(u && u.active && u.role !== 'citizen');
+}
+r.get('/dich-vu/wms/:id/:z/:x/:y.png', async (req, res, next) => {
+  try {
+    const { id, z, x, y } = req.params;
+    if (!/^[0-9a-f-]{36}$/.test(id) || ![z, x, y].every((n) => /^\d{1,7}$/.test(n))) return next();
+    const svc = require('../services/mapServices'); const s = svc.get(id);
+    if (!s || s.status !== 'active' || !s.wms || s.wms.display === 'off') return res.status(404).end();
+    const internal = s.wms.display === 'internal';
+    if (internal && !(await staffViewer(req))) return res.status(403).end();
+    const t = await svc.tile(id, Number(z), Number(x), Number(y));
+    if (!t) return res.status(502).end();
+    if (t.empty) return res.status(204).end();
+    if (t.busy) return res.status(503).set('Retry-After', '2').end();
+    res.set('Cache-Control', internal ? 'private, max-age=3600' : 'public, max-age=3600');
+    return res.type(t.type || 'image/png').sendFile(t.file);
   } catch (e) { return next(e); }
 });
 

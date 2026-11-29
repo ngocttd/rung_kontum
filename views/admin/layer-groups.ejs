@@ -1,6 +1,6 @@
 <%- include('_top') %>
 <% const edit = can('data.manage'); %>
-<div class="adm-tabs"><a href="/quan-tri/du-lieu">Lớp dữ liệu bản đồ</a><a class="on" href="/quan-tri/du-lieu/danh-muc">Danh mục nhóm lớp</a><a href="/quan-tri/du-lieu#vector">Lớp vector bổ sung</a><% if (edit) { %><a href="/quan-tri/du-lieu#them">Nhập lớp</a><% } %><a href="/quan-tri/du-lieu/api">API chia sẻ</a></div>
+<div class="adm-tabs"><a href="/quan-tri/du-lieu">Lớp dữ liệu bản đồ</a><a class="on" href="/quan-tri/du-lieu/danh-muc">Danh mục nhóm lớp</a><a href="/quan-tri/du-lieu#vector">Lớp vector bổ sung</a><% if (edit) { %><a href="/quan-tri/du-lieu#them">Nhập lớp</a><% } %><a href="/quan-tri/du-lieu/dich-vu">Dịch vụ WMS/WFS được cấp</a><a href="/quan-tri/du-lieu/api">API chia sẻ</a></div>
 <section class="card">
   <div class="card-h"><h2><%- ic('collection-fill') %> Danh mục nhóm lớp bản đồ</h2></div>
   <div class="card-b">

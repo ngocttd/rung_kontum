@@ -109,8 +109,8 @@ class ReportTile extends StatelessWidget {
 class TaskTile extends StatelessWidget {
   const TaskTile(this.t, {super.key});
   final J t;
-  static const kinds = {'hotspot': 'Xác minh điểm nóng', 'candidate': 'Xác minh biến động', 'report': 'Xác minh phản ánh', 'survey': 'Khảo sát hiện trạng'};
-  static const icons = {'hotspot': Icons.local_fire_department, 'candidate': Icons.park_outlined, 'report': Icons.campaign_outlined, 'survey': Icons.edit_location_alt_outlined};
+  static const kinds = {'hotspot': 'Xác minh điểm nóng', 'candidate': 'Xác minh biến động', 'report': 'Xác minh phản ánh', 'survey': 'Khảo sát hiện trạng', 'fire_check': 'Kiểm tra cháy tại vị trí', 'change_check': 'Kiểm tra mất rừng tại vị trí'};
+  static const icons = {'hotspot': Icons.local_fire_department, 'candidate': Icons.park_outlined, 'report': Icons.campaign_outlined, 'survey': Icons.edit_location_alt_outlined, 'fire_check': Icons.local_fire_department_outlined, 'change_check': Icons.forest_outlined};
   @override
   Widget build(BuildContext context) {
     final status = t['status'] as String?;
