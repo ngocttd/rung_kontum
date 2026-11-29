@@ -14,6 +14,7 @@ import '../../core/location.dart';
 import '../../core/session.dart';
 import '../../widgets/common.dart';
 import '../../widgets/network_map.dart';
+import 'custom_layer.dart';
 import 'object_page.dart';
 import 'map_data.dart';
 import 'map_geometry.dart';
@@ -45,6 +46,7 @@ class _MapPageState extends ConsumerState<MapPage> {
   final opacity = <String, double>{};
   String choro = ''; // '', danger_cls, cover
   int hotspotHours = 168;
+  String candWindow = ''; // kỳ phân tích của lớp biến động nghi vấn ('' = mọi kỳ đã công bố)
   Fix? me;
   bool legendOpen = false;
   Measure measure = Measure.none;
@@ -118,6 +120,14 @@ class _MapPageState extends ConsumerState<MapPage> {
 
   void _tap(TapPosition _, LatLng p) {
     if (measure != Measure.none) return setState(() => pts.add(p));
+    final customs = ((ref.read(layersProvider).asData?.value.data['vector'] as List?) ?? const []).cast<Map>().where((l) => l['url'].toString().contains('/layers/custom/') && on.contains(l['id'])).toList();
+    final hit = hitCustomFeature([for (final l in customs) l['id'] as String], p, map.camera.zoom);
+    if (hit != null) {
+      final layer = customs.firstWhere((l) => l['id'] == hit.layerId);
+      final props = <String, dynamic>{'_layer': layer['title'], ...((hit.feature['properties'] as Map?) ?? const {}).cast<String, dynamic>()};
+      context.push('/object', extra: ObjectRef(kind: 'feature', id: hit.layerId, props: props, point: p));
+      return;
+    }
     final geo = ref.read(communesGeoProvider).asData?.value.data;
     if (geo == null || !on.contains('communes')) return;
     for (final f in (geo['features'] as List).cast<Map>()) {
@@ -151,6 +161,7 @@ class _MapPageState extends ConsumerState<MapPage> {
     final bm = basemaps.firstWhere((b) => b['id'] == basemap, orElse: () => basemaps.isEmpty ? {'url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'attribution': '© OpenStreetMap'} : basemaps.first);
     final api = ref.watch(apiProvider);
     final rasters = ((layers?['raster'] as List?) ?? []).cast<Map>();
+    final customs = ((layers?['vector'] as List?) ?? []).cast<Map>().where((l) => l['url'].toString().contains('/layers/custom/')).toList();
     if (_baseTiles == null || _baseUrl != bm['url']) {
       _baseUrl = bm['url'] as String;
       _baseTiles = MapTileLayer(urlTemplate: _baseUrl!);
@@ -179,11 +190,13 @@ class _MapPageState extends ConsumerState<MapPage> {
               opacity: opacity[r['id']] ?? 0.85,
             ),
           ]),
+      for (final l in customs.where((l) => on.contains(l['id']))) CustomVectorLayer(key: ValueKey('custom-${l['id']}'), layer: l),
       if (on.contains('communes')) _CommunesLayer(choro: choro),
       if (on.contains('province')) const _ProvinceLayer(),
-      if (on.contains('candidates')) const _CandidatesLayer(),
+      if (on.contains('candidates')) _CandidatesLayer(window: candWindow),
       if (on.contains('reports')) const _ReportsLayer(),
       if (on.contains('hotspots')) _HotspotsLayer(hours: hotspotHours),
+      if (on.contains('tasks')) const _TaskZonesLayer(),
       if (on.contains('tasks')) const _TasksLayer(),
       if (me != null) ...[
         CircleLayer(circles: [CircleMarker(point: me!.point, radius: me!.accuracy ?? 10, useRadiusInMeter: true, color: AppColors.blue.withValues(alpha: .15), borderColor: AppColors.blue, borderStrokeWidth: 1)]),
@@ -534,6 +547,15 @@ class _MapPageState extends ConsumerState<MapPage> {
           groups.putIfAbsent(r['group_label']?.toString() ?? 'Khác', () => []).add(r);
         }
         final staff = ref.read(sessionProvider).user;
+        final customs = ((ref.read(layersProvider).asData?.value.data['vector'] as List?) ?? const []).cast<Map>().where((l) => l['url'].toString().contains('/layers/custom/')).toList();
+        // các kỳ phân tích có trong dữ liệu đã công bố (mới nhất trước)
+        final candCount = <String, int>{};
+        for (final f in ((ref.read(candidatesProvider).asData?.value.data['features'] as List?) ?? const []).cast<Map>()) {
+          final w = ((f['properties'] as Map)['window'] ?? '').toString();
+          candCount[w] = (candCount[w] ?? 0) + 1;
+        }
+        final candWins = candCount.entries.toList()..sort((a, b) => b.key.compareTo(a.key));
+        final candTotal = candCount.values.fold<int>(0, (a, b) => a + b);
         return SafeDraggableSheet(
           expand: false,
           initialChildSize: .7,
@@ -560,8 +582,22 @@ class _MapPageState extends ConsumerState<MapPage> {
             ),
             const _H('BIẾN ĐỘNG – HIỆN TRƯỜNG'),
             vec('candidates', 'Biến động rừng nghi vấn', Icons.park_outlined, sub: 'Sentinel-2, chưa xác minh hiện trường'),
+            if (candWins.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(spacing: 6, children: [
+                  ChoiceChip(label: Text('Mọi kỳ đã công bố ($candTotal)', style: const TextStyle(fontSize: 12)), selected: candWindow.isEmpty, onSelected: (_) => [setState(() { candWindow = ''; on.add('candidates'); }), setSheet(() {})]),
+                  for (final w in candWins) ChoiceChip(label: Text('${fmtWindow(w.key, short: true)} (${w.value})', style: const TextStyle(fontSize: 12)), selected: candWindow == w.key, onSelected: (_) => [setState(() { candWindow = w.key; on.add('candidates'); }), setSheet(() {})]),
+                ]),
+              ),
             vec('reports', 'Phản ánh công khai', Icons.campaign_outlined),
             if (staff != null && (staff.role == 'specialist' || staff.role == 'leader')) vec('tasks', 'Nhiệm vụ hiện trường (nội bộ)', Icons.assignment_outlined),
+            if (customs.isNotEmpty) ...[
+              const _H('LỚP DỮ LIỆU, LÔ RỪNG'),
+              for (final l in customs)
+                vec(l['id'] as String, l['title'].toString(), Icons.layers_outlined,
+                    sub: l['big'] == true ? 'Nhiều đối tượng${l['count'] != null ? ' (${fmtNum(l['count'] as num)})' : ''} – phóng to từ mức ${customMinZoom.round()} để tải; chạm một vùng để xem thuộc tính' : 'Chạm đối tượng để xem thuộc tính'),
+            ],
             for (final e in groups.entries) ...[
               _H(e.key.toUpperCase()),
               for (final r in e.value)
@@ -745,7 +781,8 @@ class _HotspotsLayer extends ConsumerWidget {
 }
 
 class _CandidatesLayer extends ConsumerWidget {
-  const _CandidatesLayer();
+  const _CandidatesLayer({this.window = ''});
+  final String window;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final g = ref.watch(candidatesProvider).asData?.value.data;
@@ -753,7 +790,7 @@ class _CandidatesLayer extends ConsumerWidget {
     final markers = <Marker>[];
     for (final f in (g['features'] as List).cast<Map>()) {
       final p = (f['properties'] as Map).cast<String, dynamic>();
-      if (p['lat'] == null) continue;
+      if (p['lat'] == null || (window.isNotEmpty && p['window'] != window)) continue;
       final pt = LatLng((p['lat'] as num).toDouble(), (p['lon'] as num).toDouble());
       markers.add(Marker(
         point: pt,
@@ -783,6 +820,25 @@ class _ReportsLayer extends ConsumerWidget {
       markers.add(Marker(point: pt, width: 30, height: 36, alignment: Alignment.topCenter, child: GestureDetector(onTap: () => context.push('/object', extra: ObjectRef(kind: 'report', id: r['code'].toString(), props: r.cast<String, dynamic>(), point: pt)), child: Image.asset('assets/markers/$icon.png'))));
     }
     return MarkerLayer(markers: markers);
+  }
+}
+
+/// Ranh vùng khoanh của các nhiệm vụ kiểm tra vùng khoanh (giao từ web quản trị › Khoanh vùng).
+class _TaskZonesLayer extends ConsumerWidget {
+  const _TaskZonesLayer();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final d = ref.watch(assignmentsProvider).asData?.value.data;
+    if (d == null) return const SizedBox.shrink();
+    final polygons = <Polygon>[];
+    for (final t in ((d['items'] as List?) ?? []).cast<Map>()) {
+      final g = (t['zone'] as Map?)?['geometry'] as Map?;
+      if (g == null || ['approved', 'cancelled'].contains(t['status'])) continue;
+      for (final r in ringsOf(g).take(1)) {
+        polygons.add(Polygon(points: [for (final c in r) LatLng(c[1], c[0])], color: AppColors.yellow.withValues(alpha: .22), borderColor: AppColors.orange, borderStrokeWidth: 2.4));
+      }
+    }
+    return polygons.isEmpty ? const SizedBox.shrink() : PolygonLayer(polygons: polygons);
   }
 }
 

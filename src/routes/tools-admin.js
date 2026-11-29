@@ -26,14 +26,13 @@ r.get('/khoanh-vung', requirePerm('dashboard.view'), (req, res) => {
   const ov = Object.fromEntries(repo.overlays().map((o) => [o.id, o]));
   // tên lớp lấy từ dữ liệu và luôn kèm thời gian của ảnh/kỳ tính (không ghi chung chung “mới nhất”)
   const pick = ['s2-latest', 'ndvi-latest', 'change-latest', 'hansen-loss', 'forest-loss-risk'];
-  const year = Object.keys(ov).filter((k) => /^dw-\d{4}$/.test(k)).sort().slice(-2, -1)[0];
-  if (year) pick.push(year);
+  pick.push(...Object.keys(ov).filter((k) => /^dw-\d{4}$/.test(k)).sort().slice(-2)); // lớp phủ năm trọn gần nhất và năm hiện tại (tạm tính)
   const mm = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
   const label = (o) => (o.id === 's2-latest' && o.month ? `Ảnh Sentinel-2 tháng ${mm(o.month)} (tổ hợp ${o.period || 'cả tháng'}${o.resolution ? `, ${o.resolution}` : ''})` : o.title);
   const fc = repo.forestChange(); const wins = (fc && fc.candidates && fc.candidates.windows) || [];
   const p2 = (n) => String(n).padStart(2, '0');
   const candInfo = { n: wins.reduce((a, w) => a + (w.candidates || 0), 0), periods: wins.map((w) => `${p2(w.months[0])}–${p2(w.months[w.months.length - 1])}/${w.year}`), baseline: wins[0] && wins[0].baseline_years ? wins[0].baseline_years.join('–') : null };
-  res.render('admin/zones', { title: 'Khoanh vùng trên bản đồ', section: 'zones', zones: zones.list({ communes: scopeLib.communesOf(me(req)) }), KINDS: zones.KINDS, STATUS: zones.STATUS,
+  res.render('admin/zones', { title: 'Khoanh vùng trên bản đồ', section: 'zones', zones: zones.list({ communes: scopeLib.communesOf(me(req)) }), KINDS: zones.KINDS, STATUS: zones.STATUS, FIELD_RESULT: zones.FIELD_RESULT,
     overlays: pick.filter((id) => ov[id]).map((id) => ({ ...ov[id], short: label(ov[id]) })), candInfo, specialists: store.all('users').filter((u) => u.role === 'specialist' && u.active),
     communeName: Object.fromEntries(repo.communes().map((c) => [c.code, c.fullName])) });
 });

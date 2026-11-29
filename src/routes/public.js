@@ -122,7 +122,7 @@ r.get('/bien-dong-rung', (req, res) => {
   const communes = repo.communes().filter((c) => c.risk).sort((a, b) => b.risk.expected_loss_ha - a.risk.expected_loss_ha);
   res.render('public/change', {
     title: 'Biến động và dự báo mất rừng', nav: 'forest', fcg, candidates: cands.features.map((f) => f.properties).sort((a, b) => b.area_ha - a.area_ha),
-    communes, overlays: repo.overlays(), readiness: repo.readiness(), selected: req.query.diem || null,
+    communes, overlays: repo.overlays(), readiness: repo.readiness(), selected: req.query.diem || null, publishedMonth: require('../services/changeRuns').auto.state().latest_month || null,
   });
 });
 

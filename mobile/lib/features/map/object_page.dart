@@ -17,7 +17,7 @@ import 'route_page.dart';
 /// Đối tượng được chọn trên bản đồ/danh sách.
 class ObjectRef {
   const ObjectRef({required this.kind, required this.id, required this.props, required this.point});
-  final String kind; // hotspot | candidate | report | commune | alert
+  final String kind; // hotspot | candidate | report | commune | alert | feature (đối tượng của lớp dữ liệu, lô rừng)
   final String id;
   final Map<String, dynamic> props;
   final LatLng point;
@@ -46,6 +46,7 @@ class ObjectPage extends ConsumerWidget {
       'candidate' => ('Biến động rừng ${p['id']}', 'assets/images/logging-report-small.webp', (p['statusLabel'] ?? 'Nghi vấn – chưa xác minh').toString(), StatusChip.toneOf(p['status'] as String?)),
       'report' => ('Phản ánh ${p['code']}', 'assets/images/smoke-report-small.webp', (p['statusLabel'] ?? '').toString(), StatusChip.toneOf(p['status'] as String?)),
       'commune' => (p['fullName']?.toString() ?? 'Xã/phường', 'assets/images/evergreen-small.webp', 'Đơn vị hành chính', AppColors.blue),
+      'feature' => (p['_layer']?.toString() ?? 'Lớp dữ liệu', 'assets/images/evergreen-small.webp', 'Lớp dữ liệu', AppColors.forest),
       _ => (p['title']?.toString() ?? 'Đối tượng', 'assets/images/p04-fire-small.webp', (p['statusLabel'] ?? '').toString(), AppColors.orange),
     };
 
@@ -193,6 +194,7 @@ class ObjectPage extends ConsumerWidget {
   List<Widget> _body(BuildContext context, SessionState s) {
     final p = data.props;
     final coord = fmtCoord(data.point.latitude, data.point.longitude);
+    final dc = s.dataContext;
     switch (data.kind) {
       case 'hotspot':
         final ctx = p['context'] as Map?;
@@ -217,7 +219,7 @@ class ObjectPage extends ConsumerWidget {
             KV('Xã/phường', p['commune_name']?.toString()),
             KV('Diện tích', fmtHa(p['area_ha'] as num?)),
             KV('ΔNDVI / ΔNBR', '${p['mean_dndvi']} / ${p['mean_dnbr']}'),
-            KV('Kỳ so sánh', p['window']?.toString()),
+            KV('Kỳ phân tích', fmtWindow(p['window'])),
             KV('Vị trí', coord),
             if (p['seasonal_leaf_fall_possible'] == true) const KV('Lưu ý', 'Có thể là rụng lá mùa khô (rừng khộp)'),
           ])),
@@ -243,7 +245,7 @@ class ObjectPage extends ConsumerWidget {
         ];
       case 'commune':
         return [
-          SectionCard(title: 'Tài nguyên rừng (QĐ công bố 2025)', child: Column(children: [
+          SectionCard(title: 'Tài nguyên rừng (${dc['forest_label'] == null ? 'số liệu công bố' : 'công bố ${dc['forest_label']}'})', child: Column(children: [
             KV('Diện tích tự nhiên', p['areaKm2'] == null ? null : '${fmtNum(p['areaKm2'] as num, 1)} km²'),
             KV('Diện tích có rừng', fmtHa(p['forest_ha'] as num?)),
             KV('Rừng tự nhiên', fmtHa(p['natural_forest_ha'] as num?)),
@@ -256,10 +258,21 @@ class ObjectPage extends ConsumerWidget {
             KV('Cấp nguy cơ cháy hôm nay', p['danger_cls'] == null ? null : 'Cấp ${p['danger_cls']} (P = ${fmtNum(p['danger_p'] as num?)})', valueWidget: p['danger_cls'] == null ? null : StatusChip('Cấp ${p['danger_cls']}', color: AppColors.dangerOf(p['danger_cls'] as num))),
             KV('Cấp cao nhất 7 ngày tới', p['danger_max7']?.toString()),
             KV('Điểm nóng 7 ngày', p['hotspots_7d']?.toString()),
-            KV('Mất tán cây 2024', fmtHa(p['loss_2024'] as num?)),
-            KV('Xác suất mất rừng TB 2025–26', p['risk_mean'] == null ? null : '${fmtNum((p['risk_mean'] as num) * 100, 2)} %'),
+            KV(p['loss_last_year'] == null ? 'Mất tán cây năm gần nhất' : 'Mất tán cây ${p['loss_last_year']}', fmtHa((p['loss_last'] ?? p['loss_2024']) as num?)),
+            KV('Xác suất mất rừng TB ${dc['forecast_label'] ?? ''}'.trim(), p['risk_mean'] == null ? null : '${fmtNum((p['risk_mean'] as num) * 100, 2)} %'),
           ])),
           const SourceNote('Cấp nguy cơ cháy và xác suất mất rừng là kết quả mô hình tự động, chưa phải cảnh báo chính thức trừ khi được phê duyệt.'),
+        ];
+      case 'feature':
+        final attrs = p.entries.where((e) => !e.key.startsWith('_') && e.value != null && e.value.toString().trim().isNotEmpty).take(60).toList();
+        return [
+          SectionCard(
+            title: 'Thuộc tính (${attrs.length} trường)',
+            child: attrs.isEmpty ? const EmptyView('Đối tượng không có thuộc tính') : Column(children: [for (final e in attrs) KV(e.key, e.value.toString())]),
+          ),
+          const SizedBox(height: 10),
+          SectionCard(child: Column(children: [KV('Vị trí chạm', coord)])),
+          const SourceNote('Dữ liệu do cán bộ nhập vào hệ thống (bản đồ kiểm kê, hiện trạng, lớp bổ sung); số liệu pháp lý theo quyết định công bố hằng năm.'),
         ];
       default:
         return [SectionCard(child: Column(children: [KV('Nội dung', p['detail']?.toString()), KV('Thời gian', fmtDateTime(p['time'])), KV('Vị trí', coord)]))];

@@ -8,6 +8,7 @@ const sharp = require('sharp');
 const { readJson } = require('../data/files');
 const { paths, python, ROOT } = require('../config');
 const store = require('../data/store');
+const repo = require('../data/repo');
 
 const DIR = path.join(paths.data, 'web', 'change-runs');
 fs.mkdirSync(DIR, { recursive: true });
@@ -30,21 +31,37 @@ function validateTreeloss(b) {
   return { type: 'treeloss', years: { from, to }, min_ha: minHa, title: `Mất tán cây ${from}${to !== from ? `–${to}` : ''} (vùng ≥ ${minHa} ha)`, note: String(b.note || '').slice(0, 500) };
 }
 
+// Lựa chọn của phân tích theo yêu cầu (dùng chung cho biểu mẫu và kiểm tra): tháng tính theo giờ Việt Nam
+function RUN_OPTS() {
+  const now = new Date(Date.now() + 7 * 3600e3); const y = now.getUTCFullYear(); const m = now.getUTCMonth(); // m: tháng trước (0-based của tháng hiện tại = số tháng trước)
+  const maxMonth = m === 0 ? `${y - 1}-12` : `${y}-${String(m).padStart(2, '0')}`;
+  return { minMonth: '2020-01', maxMonth, resolutions: [10, 20, 30, 60], defaultResolution: 20, defaultCloud: 70 };
+}
+
 function validate(b) {
   if (b.type === 'treeloss') return validateTreeloss(b);
   const from = ym(b.from); const to = ym(b.to);
   if (!from || !to) throw new InputError('Chọn tháng bắt đầu và kết thúc của kỳ phân tích.');
   if (mIdx(to) < mIdx(from)) throw new InputError('Tháng kết thúc phải sau tháng bắt đầu.');
   if (mIdx(to) - mIdx(from) > 11) throw new InputError('Kỳ phân tích tối đa 12 tháng.');
-  if (mIdx(from) < mIdx('2024-01')) throw new InputError('Chuỗi ảnh Sentinel-2 bắt đầu từ 01/2024.');
-  // kỳ đối chứng và ngưỡng do hệ thống tự xác định (người dùng không cần chuyên môn):
-  // đối chứng = cùng các tháng của 1–2 năm trước có ảnh; ngưỡng tự thích nghi theo dữ liệu của kỳ (analyze_change_custom.py)
+  // Tính trực tiếp trên Google Earth Engine ở độ phân giải chọn (scripts/change_core.py) nên không phụ thuộc chuỗi ảnh 100 m đã tải:
+  // kỳ bất kỳ đã kết thúc, từ RUN_OPTS.minMonth (ảnh Sentinel-2 SR phủ ổn định từ 2019, cần 1–2 năm trước để đối chứng).
+  const R = RUN_OPTS();
+  if (mIdx(from) < mIdx(R.minMonth)) throw new InputError(`Chọn kỳ từ ${fmtYm(R.minMonth)} trở đi (cần ảnh cùng kỳ của năm trước để đối chứng).`);
+  if (mIdx(to) > mIdx(R.maxMonth)) throw new InputError(`Chỉ phân tích các tháng đã kết thúc (đến ${fmtYm(R.maxMonth)}); tháng đang diễn ra chưa đủ ảnh.`);
+  const resolution = Number(b.resolution || R.defaultResolution);
+  if (!R.resolutions.includes(resolution)) throw new InputError('Độ phân giải phải là 10, 20, 30 hoặc 60 m.');
+  const cloud = b.cloud === undefined || b.cloud === '' ? R.defaultCloud : Number(b.cloud);
+  if (!Number.isFinite(cloud) || cloud < 5 || cloud > 100) throw new InputError('Độ phủ mây tối đa: nhập số từ 5 đến 100.');
+  const cm = b.commune ? repo.communes().find((c) => String(c.code) === String(b.commune)) : null;
+  if (b.commune && !cm) throw new InputError('Không tìm thấy xã/phường đã chọn.');
+  if (resolution === 10 && !cm) throw new InputError('Độ phân giải 10 m chỉ chạy theo từng xã/phường (toàn vùng gần 100 triệu điểm ảnh) – chọn một xã ở ô Phạm vi hoặc dùng 20 m.');
+  // kỳ đối chứng và ngưỡng do hệ thống tự xác định: cùng các tháng của 2 năm trước; ngưỡng tự thích nghi theo dữ liệu của kỳ
   const y0 = Number(from.slice(0, 4));
-  if (y0 < 2025) throw new InputError('Kỳ năm 2024 chưa có năm trước để so sánh cùng kỳ (chuỗi ảnh bắt đầu 01/2024) – chọn kỳ từ 2025.');
-  const baseline = { mode: 'years', years: [y0 - 2, y0 - 1].filter((y) => y >= 2024) };
+  const baseline = { mode: 'years', years: [y0 - 2, y0 - 1].filter((y) => y >= 2019) };
   const thresholds = 'auto';
-  const title = `${fmtYm(from)}${from !== to ? `–${fmtYm(to)}` : ''} so với cùng kỳ ${baseline.years.join(', ')}`;
-  return { period: { from, to }, baseline, thresholds, title, note: String(b.note || '').slice(0, 500) };
+  const title = `${fmtYm(from)}${from !== to ? `–${fmtYm(to)}` : ''} so với cùng kỳ ${baseline.years.join(', ')} · ${resolution} m${cm ? ` · ${cm.fullName}` : ''}`;
+  return { period: { from, to }, baseline, thresholds, resolution, cloud, aoi: cm ? { type: 'commune', code: String(cm.code) } : { type: 'province' }, aoi_label: cm ? cm.fullName : 'Toàn vùng', title, note: String(b.note || '').slice(0, 500) };
 }
 
 // chạy tuần tự (Python nặng): hàng đợi trong tiến trình
@@ -72,7 +89,7 @@ function next() {
   const child = spawn(python, [run.params.type === 'treeloss' ? path.join(paths.scripts, 'analyze_treeloss.py') : SCRIPT, cfg, dir], { cwd: paths.scripts, env: { ...process.env, PYTHONIOENCODING: 'utf-8' }, windowsHide: true });
   const onData = (b) => { log.push(...b.toString('utf8').split(/\r?\n/).filter(Boolean)); if (log.length > 200) log.splice(0, log.length - 200); };
   child.stdout.on('data', onData); child.stderr.on('data', onData);
-  const timer = setTimeout(() => { log.push('! quá 20 phút – dừng'); child.kill(); }, 20 * 60e3);
+  const timer = setTimeout(() => { log.push('! quá 60 phút – dừng'); child.kill(); }, 60 * 60e3);
   child.on('close', async (code) => {
     clearTimeout(timer);
     let summary = null;
@@ -170,4 +187,4 @@ const auto = {
   },
 };
 
-module.exports = { InputError, validate, create, list, get, candidates, overlayFile, publish, remove, published, pending, start, auto, DIR };
+module.exports = { InputError, validate, create, list, get, candidates, overlayFile, publish, remove, published, pending, start, auto, DIR, RUN_OPTS };

@@ -70,7 +70,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                                     EmptyView(empty, icon: Icons.task_alt),
                                   ])
                                 : ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 90), children: [
-                                    if (u.scope != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: NoticeBox('Bạn phụ trách địa bàn ${s.communeName(u.scope)}: hiển thị nhiệm vụ được giao riêng hoặc thuộc xã này.')),
+                                    if (u.scope != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: NoticeBox('Bạn phụ trách địa bàn ${s.communeName(u.scope)}: hiển thị nhiệm vụ được giao riêng hoặc thuộc địa bàn này.')),
                                     for (final t in xs) TaskTile(t),
                                   ]),
                           );

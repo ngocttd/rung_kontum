@@ -10,13 +10,21 @@
         <button type="button" class="btn btn-outline btn-sm" id="z-finish" hidden><%- ic('check-lg') %> Hoàn tất</button>
         <button type="button" class="btn btn-outline btn-sm" id="z-cancel" hidden>Huỷ</button><% } %>
       </div></div>
-    <div class="card-b" style="padding:8px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)">
-      <label class="check" style="margin:0"><input type="radio" name="zbm" value="satellite" checked> Ảnh nền vệ tinh</label>
-      <label class="check" style="margin:0"><input type="radio" name="zbm" value="streets"> Đường phố</label>
-      <% overlays.forEach(o => { %><label class="check" style="margin:0" title="<%= o.source || '' %>"><input type="checkbox" data-zov="<%= o.id %>" data-name="<%= o.short %>"> <%= o.short %></label><% }) %>
-      <% const candName = candInfo.periods.length ? `Vùng nghi vấn tự động – kỳ ${candInfo.periods.join(', ')}${candInfo.baseline ? ` so với cùng kỳ ${candInfo.baseline}` : ''} (${candInfo.n} vùng)` : 'Vùng nghi vấn tự động (chưa có kỳ phân tích nào)'; %>
-      <label class="check" style="margin:0"><input type="checkbox" id="z-cands" data-name="<%= candName %>" <%= candInfo.periods.length ? '' : 'disabled' %>> <%= candName %></label>
-      <span class="src" id="z-hint" style="margin-left:auto"></span>
+    <%# Chỉ đưa lớp MỚI NHẤT của từng loại (đủ để khoanh trên ảnh hiện tại), chia nhóm theo mục đích; lớp các năm/mùa khác xem ở Bản đồ, So sánh ảnh %>
+    <% const candName = candInfo.periods.length ? `Vùng nghi vấn tự động – kỳ ${candInfo.periods.join(', ')}${candInfo.baseline ? ` so với cùng kỳ ${candInfo.baseline}` : ''} (${candInfo.n} vùng)` : 'Vùng nghi vấn tự động (chưa có kỳ phân tích nào)'; %>
+    <% const byId = Object.fromEntries(overlays.map(o => [o.id, o])); const chk = (o) => `<label class="check" style="margin:0" title="${(o.source || '').replace(/"/g, '&quot;')}"><input type="checkbox" data-zov="${o.id}" data-name="${o.short.replace(/"/g, '&quot;')}"> ${o.short}</label>`;
+       const LG = [
+         ['Ảnh để giải đoán', overlays.filter(o => ['s2-latest', 'ndvi-latest'].includes(o.id)).map(chk)],
+         ['Kết quả phân tích', [...overlays.filter(o => o.id === 'change-latest').map(chk), `<label class="check" style="margin:0"><input type="checkbox" id="z-cands" data-name="${candName.replace(/"/g, '&quot;')}" ${candInfo.periods.length ? '' : 'disabled'}> ${candName}</label>`, ...overlays.filter(o => ['hansen-loss', 'forest-loss-risk'].includes(o.id)).map(chk)]],
+         ['Lớp phủ tham khảo', overlays.filter(o => /^dw-/.test(o.id)).map(chk)],
+       ]; %>
+    <div class="card-b" style="padding:8px 12px;border-bottom:1px solid var(--line);display:grid;gap:6px">
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><b class="src" style="min-width:128px;flex:none">Bản đồ nền</b>
+        <label class="check" style="margin:0"><input type="radio" name="zbm" value="satellite" checked> Ảnh nền vệ tinh</label>
+        <label class="check" style="margin:0"><input type="radio" name="zbm" value="streets"> Đường phố</label></div>
+      <% LG.filter(g => g[1].length).forEach(g => { %><div style="display:flex;gap:14px;align-items:flex-start"><b class="src" style="min-width:128px;flex:none;padding-top:2px"><%= g[0] %></b><div style="display:flex;gap:6px 14px;flex-wrap:wrap;flex:1;min-width:0"><%- g[1].join('') %></div></div><% }) %>
+      <div class="src">Trang này chỉ liệt kê lớp mới nhất của từng loại. Cần ảnh theo mùa, lớp phủ hoặc kỳ phân tích của thời gian khác: mở <a href="/ban-do" target="_blank">Bản đồ</a> hoặc <a href="/so-sanh-anh" target="_blank">So sánh ảnh</a> để đối chiếu, rồi quay lại khoanh.
+      <span id="z-hint" style="margin-left:8px"></span></div>
     </div>
     <div class="map-shell" style="height:600px;border-radius:0 0 10px 10px"><div id="map" class="map"></div></div>
   </section>
@@ -62,7 +70,7 @@
       <td><%= z.title %><% if (z.note) { %><div class="src"><%= z.note %></div><% } %><% if (z.source_image) { %><div class="src">Nguồn: <%= z.source_image %></div><% } %></td>
       <td><%= KINDS[z.kind] %></td><td><%= z.commune_name || '—' %></td><td class="num"><%= fmt.num(z.area_ha, 2) %></td>
       <td><%= z.created_by %><div class="src"><%= fmt.dateTime(z.created_at) %></div></td>
-      <td><span class="badge <%= STATUS[z.status][0] %>"><%= STATUS[z.status][1] %></span><% if (z.assignment_code) { %><div class="src"><a href="/quan-tri/hien-truong">Nhiệm vụ <%= z.assignment_code %></a></div><% } %></td>
+      <td><span class="badge <%= STATUS[z.status][0] %>"><%= STATUS[z.status][1] %></span><% if (z.assignment_code) { %><div class="src"><a href="/quan-tri/hien-truong">Nhiệm vụ <%= z.assignment_code %></a></div><% } %><% if (z.field_result && FIELD_RESULT[z.field_result.status] && !['verified', 'rejected', 'closed'].includes(z.status)) { %><div class="badge <%= z.field_result.status === 'approved' ? 'b-purple' : 'b-gray' %>" style="margin-top:4px;white-space:normal"><%= FIELD_RESULT[z.field_result.status] %></div><% } %></td>
       <td><details><summary class="btn btn-outline btn-sm" style="display:inline-block;cursor:pointer">Thao tác</summary>
         <div style="margin-top:8px;display:grid;gap:8px;min-width:260px">
           <div style="display:flex;gap:6px;flex-wrap:wrap"><% ['kml', 'shp', 'geojson', 'xlsx'].forEach(f => { %><a class="btn btn-outline btn-sm" href="/quan-tri/xuat/khoanh-vung/<%= z.id %>?dinh_dang=<%= f %>"><%- ic('download') %> <%= f.toUpperCase() %></a><% }) %></div>

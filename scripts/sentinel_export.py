@@ -101,8 +101,31 @@ def build_image(cfg, geom):
     else:
         n = col.size().getInfo()
         if not n: fail('Không có cảnh nào thoả điều kiện (thử nới độ phủ mây hoặc khoảng ngày).')
-        base = col.map(scl_mask).median()
+        if cfg.get('mode') == 'sharp':
+            # display layer: per-pixel value from the CLEAREST scene that is cloud-free there (scene-ordered mosaic), not a median of all
+            # scenes - a median of 40 slightly shifted scenes blurs 10 m detail to ~30 m. Thin cloud/haze removed with Cloud Score+ when available.
+            src = col
+            try:
+                cs = ee.ImageCollection('GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED')
+                linked = col.linkCollection(cs, ['cs'])
+                linked.first().select('cs').bandNames().getInfo()
+                src = linked.map(lambda i: i.updateMask(i.select('cs').gte(0.60)))
+                print('cloud mask: SCL + Cloud Score+ (cs >= 0.60)', flush=True)
+            except Exception as e:  # noqa
+                print('cloud mask: SCL only (Cloud Score+ unavailable)', flush=True)
+            base = src.map(scl_mask).sort('CLOUDY_PIXEL_PERCENTAGE', False).mosaic()  # last = least cloudy scene on top
+        else:
+            base = col.map(scl_mask).median()
     p = cfg.get('product', 'rgb')
+    if p == 'rgb' and cfg.get('stretch') == 'auto':
+        # dark-object subtraction per band (p1) + one common gain: removes the bluish atmospheric veil without changing colour balance
+        b = base.select(['B4', 'B3', 'B2'])
+        st = b.reduceRegion(ee.Reducer.percentile([1, 98]), ee.Geometry(geom), scale=200, bestEffort=True, maxPixels=1e9).getInfo()
+        lo = [float(st[f'{k}_p1']) for k in ('B4', 'B3', 'B2')]
+        span = max(float(st[f'{k}_p98']) - float(st[f'{k}_p1']) for k in ('B4', 'B3', 'B2')) * 1.15
+        print('stretch', [round(x) for x in lo], round(span), flush=True)
+        # .max(1): valid dark pixels stay 1 so that 0 keeps meaning "no data" (transparent)
+        return b.visualize(min=lo, max=[x + span for x in lo], gamma=1.25).max(ee.Image.constant(1)).toUint8(), 3, 'uint8', 0, ['R', 'G', 'B'], n
     if p == 'rgb': return base.visualize(bands=['B4', 'B3', 'B2'], min=0, max=2300, gamma=1.55), 3, 'uint8', 0, ['R', 'G', 'B'], n
     if p == 'false': return base.visualize(bands=['B8', 'B4', 'B3'], min=0, max=4000, gamma=1.2), 3, 'uint8', 0, ['NIR', 'R', 'G'], n
     if p == 'ndvi': return base.normalizedDifference(['B8', 'B4']).toFloat().unmask(-9999), 1, 'float32', -9999, ['NDVI'], n
@@ -206,10 +229,11 @@ def display(res=20):
     cloud = float(os.environ.get('S2_CLOUD') or 70)
     zmax = 14 if res <= 10 else 13
     info = json.loads(stamp.read_text()) if stamp.exists() else {}
-    if info.get('month') != month or info.get('resolution') != res or float(info.get('cloud', 70)) != cloud:
+    STYLE = 3  # tăng khi đổi cách dựng màu để lớp được dựng lại
+    if info.get('month') != month or info.get('resolution') != res or float(info.get('cloud', 70)) != cloud or info.get('style') != STYLE:
         init()
         last = (datetime.date(y + 1, 1, 1) if m == 12 else datetime.date(y, m + 1, 1)) - datetime.timedelta(days=1)
-        cfg = {'from': f'{month}-01', 'to': str(last), 'cloud': cloud, 'product': 'rgb', 'mode': 'median'}
+        cfg = {'from': f'{month}-01', 'to': str(last), 'cloud': cloud, 'product': 'rgb', 'mode': 'sharp', 'stretch': 'auto'}
         img, nb, dtype, nodata, bands, n = build_image(cfg, PROV)
         arr, T, inside = download(img, nb, dtype, res, PROV, lambda s: print(s, flush=True), max_px=250e6)  # lớp hiển thị cả vùng: cho phép 10 m (~100 triệu điểm ảnh)
         arr[:, ~inside] = 0
@@ -226,26 +250,29 @@ def display(res=20):
             for tx in range(int((X0 + R) / span), int((X1 + R) / span) + 1):
                 for ty in range(int((R - Y1) / span), int((R - Y0) / span) + 1):
                     b = tile_bounds(z, tx, ty); dst = np.zeros((3, 256, 256), dtype='uint8')
-                    reproject(arr, dst, src_transform=T, src_crs=UTM, dst_transform=from_bounds(*b, 256, 256), dst_crs='EPSG:3857', resampling=Resampling.bilinear if z >= zmax - 1 else Resampling.average, src_nodata=0, dst_nodata=0)
+                    reproject(arr, dst, src_transform=T, src_crs=UTM, dst_transform=from_bounds(*b, 256, 256), dst_crs='EPSG:3857', resampling=Resampling.cubic if z >= zmax - 1 else Resampling.average, src_nodata=0, dst_nodata=0)
                     a = (dst.max(0) > 0)
                     if not a.any(): continue
                     p = tdir / str(z) / str(tx); p.mkdir(parents=True, exist_ok=True)
                     im = Image.fromarray(np.dstack([np.moveaxis(dst, 0, -1), (a * 255).astype('uint8')]))
-                    if WEBP: im.save(p / f'{ty}.webp', quality=82, method=4)
+                    if WEBP: im.save(p / f'{ty}.webp', quality=90 if z >= zmax - 1 else 84, method=4)
                     else: im.save(p / f'{ty}.png', compress_level=1)
                     count += 1
         if not WEBP:  # Pillow không có WebP: chuyển bằng sharp (Node.js)
             import subprocess
-            subprocess.run(['node', str(ROOT / 'scripts/tiles_to_webp.cjs'), str(tdir)], check=True, cwd=str(ROOT))
-        info = dict(month=month, resolution=res, cloud=cloud, scenes=n, period=f"01–{last.day:02d}/{m:02d}/{y}", tiles=count, minzoom=8, maxzoom=zmax, bounds=[round(W, 5), round(S, 5), round(E, 5), round(N, 5)], built_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+            subprocess.run(['node', str(ROOT / 'scripts/tiles_to_webp.cjs'), str(tdir), '90'], check=True, cwd=str(ROOT))
+        info = dict(month=month, resolution=res, cloud=cloud, style=STYLE, scenes=n, period=f"01–{last.day:02d}/{m:02d}/{y}", tiles=count, minzoom=8, maxzoom=zmax, bounds=[round(W, 5), round(S, 5), round(E, 5), round(N, 5)], built_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
         stamp.write_text(json.dumps(info))
         print(f'{count} ô ảnh {res} m, tháng {month}', flush=True)
     # ghi vào danh mục lớp (build_latest_overlay.py ghi lại mục s2-latest mỗi lần chạy nên luôn gắn lại phần ô ảnh)
     cur['tiles'] = dict(url=f"/tiles/s2-latest/{{z}}/{{x}}/{{y}}.webp?v={month}", minzoom=info['minzoom'], maxzoom=info['maxzoom'], bounds=info['bounds'])
     cur['photo'] = True; cur['resolution'] = f"{info['resolution']} m"; cur['period'] = info.get('period'); cur['scenes'] = info.get('scenes')
-    cur['title'] = f"Sentinel-2 màu tự nhiên – tổ hợp không mây tháng {month[5:]}/{month[:4]} ({info.get('period') or ''}, {info.get('scenes') or '?'} cảnh, {info['resolution']} m)"
-    cur['meaning'] = 'Trung vị các cảnh Sentinel-2 chụp trong tháng sau khi lọc mây (SCL); vùng trống là mây cả tháng. Tháng đang diễn ra chưa đủ ảnh nên lớp dùng tháng trọn gần nhất.'
-    cur['source'] = 'Copernicus Sentinel-2 SR (GEE), median tháng, lọc mây SCL'
+    cur['title'] = f"Sentinel-2 màu tự nhiên – ghép cảnh rõ nhất tháng {month[5:]}/{month[:4]} ({info.get('period') or ''}, {info.get('scenes') or '?'} cảnh, {info['resolution']} m)"
+    cur['meaning'] = 'Ghép từ các cảnh Sentinel-2 chụp trong tháng: mỗi điểm lấy từ cảnh ít mây nhất còn quan sát được tại đó (lọc mây SCL + Cloud Score+), giữ nguyên độ nét 10 m; vùng trống là mây cả tháng. Ranh ghép giữa các ngày chụp có thể hơi lệch màu. Tháng đang diễn ra chưa đủ ảnh nên lớp dùng tháng trọn gần nhất.'
+    cur['source'] = 'Copernicus Sentinel-2 SR (GEE), ghép cảnh rõ nhất trong tháng, lọc mây SCL + Cloud Score+'
+    # re-read the catalogue right before writing: the download takes ~30 min and other jobs (weather, LST, seasonal layers) update it meanwhile
+    fresh = json.loads(ov_p.read_text(encoding='utf-8'))
+    ovs = [cur if o['id'] == 's2-latest' else o for o in fresh] if any(o['id'] == 's2-latest' for o in fresh) else [cur] + fresh
     ov_p.write_text(json.dumps(ovs, ensure_ascii=False, indent=1), encoding='utf-8')
     out_json(dict(ok=True, month=month, resolution=info['resolution'], tiles=info['tiles']))
 

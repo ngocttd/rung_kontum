@@ -28,7 +28,9 @@ function dataContext(year) {
   let months = []; try { months = require('../services/imagery').months().map((m) => (typeof m === 'string' ? m : m.month)).filter(Boolean).sort(); } catch { /* chưa có chuỗi ảnh */ }
   // biến động nghi vấn Sentinel-2 theo năm (theo năm bắt đầu của kỳ so sánh) – sau năm cuối của Hansen
   const s2Change = {};
-  for (const w of (fc && fc.candidates && fc.candidates.windows) || []) {
+  // chỉ tính các kỳ đã được công bố (kết quả mới chạy chưa duyệt không được hiện ra trang công khai)
+  let _pubWins = []; try { _pubWins = require('../services/changeRuns').auto.state().windows || []; } catch { /* chưa có trạng thái công bố */ }
+  for (const w of _pubWins) {
     const y = Number(String(w.window).slice(0, 4));
     if (y) s2Change[y] = (s2Change[y] || 0) + (w.area_ha || 0);
   }

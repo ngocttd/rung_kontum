@@ -21,28 +21,29 @@ const JOBS = {
   },
   'forest-change': {
     title: 'Ảnh Sentinel-2 tháng mới → phân tích biến động rừng → công bố lớp bản đồ; dự báo nguy cơ mất rừng',
-    steps: [{ script: 'collect_monitoring_series.py', optional: true, timeout: 120 }, { script: 'build_forest_change.py', timeout: 120 }, { script: 'collect_dynamic_world.py', optional: true, timeout: 60 }, { script: 'landcover_series.py', args: ['build'], optional: true }, { script: 'build_latest_overlay.py' }, { script: 'sentinel_export.py', args: ['display', '10'], optional: true, timeout: 120 }, { script: 'build_env_layers.py' }, { script: 'to_webp.cjs' }],
+    steps: [{ script: 'collect_monitoring_series.py', optional: true, timeout: 120 }, { script: 'build_forest_change.py', timeout: 120 }, { script: 'collect_dynamic_world.py', optional: true, timeout: 60 }, { script: 'landcover_series.py', args: ['build'], optional: true }, { script: 'build_latest_overlay.py' }, { script: 'build_seasonal_layers.py', optional: true }, { script: 'sentinel_export.py', args: ['display', '10'], optional: true, timeout: 120 }, { script: 'build_env_layers.py' }, { script: 'to_webp.cjs' }],
     // ảnh quang học hay bị mây: không đặt chu kỳ ngày/tuần; chạy theo lịch tháng/quý khi ảnh tổng hợp kỳ trước đã đủ
     db: ['change'], every: 720, periods: [720, 2160], calendar: { day: 5, hour: 2 },
-    note: 'Mặc định CHỈ tải bổ sung ảnh tổ hợp của các tháng trọn vẹn còn thiếu (thường là tháng vừa kết thúc; tháng đang diễn ra không tải vì chưa đủ ảnh), rồi phân tích biến động NDVI/NBR cho mọi kỳ có ≥ 2 tháng ảnh so với cùng kỳ 1–2 năm trước, xuất vùng nghi vấn + lớp “Biến động NDVI” và dựng lại lớp ảnh Sentinel-2 tháng mới nhất trên Bản đồ. Ảnh hay bị mây nên chạy theo tháng/quý (ngày 5, 02:00). Khi chạy tay có thể chọn lại khoảng tháng, độ phủ mây, độ phân giải lớp hiển thị ở “Tuỳ chọn tải ảnh khi chạy tay”. Muốn phân tích riêng một khoảng tháng trên ảnh đã có: dùng mục “2. Chạy phân tích theo yêu cầu”.',
+    note: 'Mặc định CHỈ tải bổ sung ảnh tổ hợp của các tháng trọn vẹn còn thiếu (thường là tháng vừa kết thúc; tháng đang diễn ra không tải vì chưa đủ ảnh), rồi phân tích biến động NDVI/NBR ở 20 m cho mọi kỳ có ≥ 2 tháng ảnh so với cùng kỳ 1–2 năm trước, xuất vùng nghi vấn + lớp “Biến động NDVI” và dựng lại lớp ảnh Sentinel-2 tháng mới nhất trên Bản đồ. Ảnh hay bị mây nên chạy theo tháng/quý (ngày 5, 02:00). Khi chạy tay có thể chọn lại khoảng tháng, độ phủ mây, độ phân giải phân tích và độ phân giải lớp hiển thị ở “Tuỳ chọn tải ảnh khi chạy tay”. Muốn phân tích riêng một khoảng tháng trên ảnh đã có: dùng mục “2. Chạy phân tích theo yêu cầu”.',
     // tuỳ chọn khi chạy tay → biến môi trường cho các bước (để trống = mặc định như lịch tự động)
     params: [
       { key: 'from', env: 'S2_FROM', label: 'Tải lại từ tháng', type: 'month', hint: 'để trống: chỉ tải tháng còn thiếu' },
       { key: 'to', env: 'S2_TO', label: 'đến tháng', type: 'month', hint: 'để trống: bằng “từ tháng”' },
       { key: 'cloud', env: 'S2_CLOUD', label: 'Độ phủ mây tối đa của cảnh (%)', type: 'number', min: 5, max: 100, def: 70, hint: 'mặc định 70; thấp hơn thì ảnh sạch hơn nhưng dễ thiếu cảnh' },
+      { key: 'cres', env: 'CHANGE_RES', label: 'Độ phân giải phân tích biến động', type: 'select', options: [['20', '20 m (mặc định)'], ['30', '30 m'], ['60', '60 m'], ['100', '100 m (chuỗi ảnh tháng đã tải)']], def: '20' },
       { key: 'res', env: 'S2_DISPLAY_RES', label: 'Độ phân giải lớp hiển thị', type: 'select', options: [['10', '10 m (nét nhất, 30–60 phút)'], ['20', '20 m (nhanh hơn ~4 lần)']], def: '10' },
     ],
-    paramNote: 'Chuỗi ảnh dùng cho phân tích biến động luôn là tổ hợp tháng 6 kênh ở 100 m (cố định để các tháng so sánh được với nhau); độ phân giải chọn ở đây áp dụng cho lớp ảnh hiển thị trên Bản đồ. Khoảng tháng chỉ nhận tháng đã kết thúc, từ 01/2024. Cần ảnh 10–60 m theo ngày/xã/vùng khoanh: dùng Ảnh vệ tinh › “Tìm và tải ảnh Sentinel-2”.',
+    paramNote: 'Vùng biến động nghi vấn được phát hiện ở 20 m (mặc định; chọn được 30, 60 m): chỉ số và chênh lệch tính trên Google Earth Engine từ ảnh Sentinel-2 gốc, kỳ nào GEE lỗi thì tự dùng chuỗi ảnh tháng 100 m đã tải. Chuỗi ảnh tháng 100 m vẫn được tải để dựng NDVI/NDMI, ảnh theo mùa và làm phương án dự phòng. “Độ phân giải lớp hiển thị” áp dụng cho lớp ảnh Sentinel-2 trên Bản đồ. Khoảng tháng chỉ nhận tháng đã kết thúc, từ 01/2024. Cần ảnh 10–60 m theo ngày/xã/vùng khoanh: dùng Ảnh vệ tinh › “Tìm và tải ảnh Sentinel-2”.',
     outputs: [
       ['Ảnh tổ hợp tháng để phân tích (GeoTIFF 6 kênh + số lần quan sát, 100 m)', 'data/collected/monitoring-series/sentinel-<năm>-<tháng>-100m.tif', 'Quản trị › Ảnh vệ tinh; trang So sánh ảnh'],
       ['Vùng nghi vấn biến động, thống kê theo xã', 'data/processed, data/web và bảng PostGIS (nhóm change)', 'Quản trị › Phân tích › “Kết quả chờ công bố”; sau khi công bố: Cảnh báo cháy & biến động, Bản đồ'],
       ['Lớp ảnh Sentinel-2 tháng mới nhất (ô ảnh 10/20 m)', 'public/tiles/s2-latest (ảnh xem nhanh: public/generated/overlays)', 'Bản đồ › lớp “Ảnh Sentinel-2 tháng …”'],
-      ['NDVI, NDMI tháng mới nhất; lớp phủ Dynamic World năm mới', 'public/generated/overlays; data/collected/dynamic-world', 'Bản đồ; Tài nguyên rừng › Lớp phủ'],
+      ['NDVI, NDMI tháng mới nhất; ảnh và NDVI theo mùa (khô 01–04, mưa 06–10) của từng năm đã đủ ảnh; lớp phủ Dynamic World năm mới', 'public/generated/overlays; data/collected/dynamic-world', 'Bản đồ; So sánh ảnh; Tài nguyên rừng › Lớp phủ'],
     ],
   },
   'web-data': {
     title: 'Dựng lại lớp ảnh bản đồ, ranh giới và danh mục tài liệu',
-    steps: [{ script: 'build_web_data.py' }, { script: 'build_latest_overlay.py' }, { script: 'build_env_layers.py' }, { script: 'to_webp.cjs' }, { script: 'build_tiles.py', timeout: 60 }],
+    steps: [{ script: 'build_web_data.py' }, { script: 'build_latest_overlay.py' }, { script: 'build_seasonal_layers.py', optional: true }, { script: 'build_env_layers.py' }, { script: 'to_webp.cjs' }, { script: 'build_tiles.py', timeout: 60 }],
     db: ['boundaries', 'statistics'], every: 0, note: 'Chạy khi dữ liệu nền thay đổi',
   },
 };
@@ -127,7 +128,9 @@ async function run(key, user, { trigger = 'manual', params = null } = {}) {
   return job;
 }
 
-function list() { return store.all('jobs').slice().sort((a, b) => b.created_at.localeCompare(a.created_at)); }
+// lần chạy bị ngắt do máy chủ khởi động lại (kể cả bản ghi cũ chưa có cờ: nhận theo dòng cuối của nhật ký) – không phải lỗi của tác vụ
+const wasInterrupted = (j) => Boolean(j.interrupted) || (j.status === 'failed' && /^! bị gián đoạn/.test(String((j.log || []).slice(-1)[0] || '')));
+function list() { return store.all('jobs').slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).map((j) => (wasInterrupted(j) && !j.interrupted ? { ...j, interrupted: true } : j)); }
 
 // ---------- scheduler ----------
 function readSchedule() {
@@ -172,12 +175,13 @@ function plan() {
   return Object.fromEntries(Object.keys(JOBS).map((k) => {
     const runs = all.filter((j) => j.key === k);
     const last = runs[0]; const lastOk = runs.find((j) => j.status === 'succeeded');
-    let fails = 0; for (const j of runs) { if (j.status === 'failed') fails += 1; else break; }
+    let fails = 0; for (const j of runs) { if (j.status !== 'failed') break; if (!j.interrupted) fails += 1; }
     const s = sched[k]; let next = null;
     if (s.enabled) {
       const cal = JOBS[k].calendar;
       if (!last) next = cal ? calendarNext(Date.now(), s.every, cal) : bootAt + 2 * 60e3;
       else if (last.status === 'running') next = null;
+      else if (last.status === 'failed' && last.interrupted && runs.slice(0, 6).some((j) => !j.interrupted)) next = Math.max(bootAt + 2 * 60e3, new Date(last.finished_at || last.started_at).getTime() + 2 * 60e3); // bị ngắt: chạy lại sau khi máy chủ ổn định 2 phút
       else if (last.status === 'failed' && fails <= MAX_RETRIES) next = new Date(last.finished_at || last.started_at).getTime() + RETRY_MIN * 60e3;
       // tính từ lần chạy gần nhất (kể cả lần lỗi đã hết lượt thử lại) để không rơi vào mốc đã qua và chạy lặp liên tục
       else next = cal ? calendarNext(new Date(last.started_at).getTime(), s.every, cal) : new Date(last.started_at).getTime() + s.every * 3600e3;
@@ -198,7 +202,7 @@ function tick() {
 // On by default; ENABLE_DATA_JOBS=false turns all automatic runs off (e.g. a read-only mirror).
 function startScheduler() {
   // a run cut off by a restart is closed as failed so it can be retried
-  for (const j of store.all('jobs').filter((x) => x.status === 'running')) store.update('jobs', j.id, { status: 'failed', finished_at: store.now(), log: [...(j.log || []), '! bị gián đoạn do khởi động lại máy chủ'] });
+  for (const j of store.all('jobs').filter((x) => x.status === 'running')) store.update('jobs', j.id, { status: 'failed', interrupted: true, finished_at: store.now(), log: [...(j.log || []), '! bị gián đoạn do khởi động lại máy chủ'] });
   if (!enableDataJobs) return;
   ticking = setInterval(tick, 60e3); ticking.unref();
 }

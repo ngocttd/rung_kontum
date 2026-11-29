@@ -7,27 +7,13 @@
   const ovById = Object.fromEntries(P.overlays.map((o) => [o.id, o]));
   let dangerData = null; let dangerDay = 'current'; let forestBy = {}; let v = null;
 
-  // ---------- bottom charts ----------
-  KT.getJSON('/api/public/forest/summary').then((s) => {
-    KT.donut('ch-plan', ['Quy hoạch đặc dụng', 'Quy hoạch phòng hộ', 'Quy hoạch sản xuất'], [s.special_use_ha, s.protection_ha, s.production_ha], ['#006b38', '#75bb25', '#f8ce42'], ['Tổng', `${KT.num(s.planning_ha)} ha`]);
-  });
-  let hsChart = null; let hsFeatures = [];
-  function drawHotspot7(code) {
-    const today = new Date(Date.now() + 7 * 3600e3);
-    const days = [...Array(7).keys()].map((i) => new Date(today.getTime() - (6 - i) * 864e5).toISOString().slice(0, 10));
-    const count = (d) => hsFeatures.filter((f) => (!code || f.properties.communeCode === code) && new Date(new Date(f.properties.utc).getTime() + 7 * 3600e3).toISOString().slice(0, 10) === d).length;
-    if (hsChart) hsChart.destroy();
-    hsChart = KT.chart('ch-hot', { type: 'bar', data: { labels: days.map((d) => `${d.slice(8)}/${d.slice(5, 7)}`), datasets: [{ label: 'Số điểm nóng', data: days.map(count), backgroundColor: '#ef3b24', borderRadius: 2, maxBarThickness: 26 }] },
-      options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, suggestedMax: 4, ticks: { precision: 0 } } } } });
-  }
-  KT.fetchCached('/api/public/fire/hotspots').then((fc) => { hsFeatures = fc.features; drawHotspot7(''); showFirstHotspot(); });
+  // điểm nóng (cho thẻ thông tin) và diện tích rừng theo xã (cho thẻ dự báo nguy cơ cháy); biểu đồ thống kê nằm ở trang chuyên đề
+  let hsFeatures = [];
+  KT.fetchCached('/api/public/fire/hotspots').then((fc) => { hsFeatures = fc.features; showFirstHotspot(); });
   KT.fetchCached(`/api/public/boundaries/communes${KT.D && KT.D.statYearParam ? `?nam=${KT.D.statYearParam}` : ''}`).then((fc) => {
-    const sel = document.getElementById('hs-commune');
-    fc.features.map((f) => f.properties).sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi')).forEach((p) => { sel.insertAdjacentHTML('beforeend', `<option value="${p.code}">${KT.esc(p.fullName)}</option>`); });
     forestBy = Object.fromEntries(fc.features.map((f) => [f.properties.code, f.properties.forest_ha || 0]));
     renderDanger();
   });
-  document.getElementById('hs-commune').addEventListener('change', (e) => drawHotspot7(e.target.value));
 
   // ---------- fire danger card (forest area by class) ----------
   const dChart = KT.donut('ch-danger', [1, 2, 3, 4, 5].map((k) => KT.LEVEL[k]), [0, 0, 0, 0, 0], [1, 2, 3, 4, 5].map((k) => KT.RISK[k]), ['Tổng diện tích', '…']);

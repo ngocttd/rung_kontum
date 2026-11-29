@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../app/layout.dart';
 import '../../core/data.dart';
 import '../../core/format.dart';
+import '../../core/session.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../map/object_page.dart';
@@ -142,20 +143,22 @@ class _Types extends StatelessWidget {
   }
 }
 
-class _Change extends StatelessWidget {
+class _Change extends ConsumerWidget {
   const _Change(this.d);
   final J d;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final h = (d['history'] as Map?) ?? {};
     final annual = ((h['aoi_annual_loss_ha'] as Map?) ?? {}).cast<String, dynamic>();
     final years = annual.keys.toList()..sort();
     final fc = (d['forecast'] as Map?) ?? {};
     final v = (fc['validation'] as Map?) ?? {};
-    final cand = ((d['candidates'] as Map?)?['items'] as List? ?? []).cast<Map>();
+    final dc = ref.watch(sessionProvider).dataContext;
+    final hz = RegExp(r'(\d{4}).*?(\d{4})').firstMatch('${fc['horizon'] ?? ''}');
+    final forecastLabel = (dc['forecast_label'] ?? (hz == null ? '' : (hz.group(1) == hz.group(2) ? hz.group(1) : '${hz.group(1)}–${hz.group(2)}'))).toString();
     return ListView(padding: const EdgeInsets.all(14), children: [
       SectionCard(
-        title: 'Mất tán cây hằng năm 2001–2024 (ha)',
+        title: years.isEmpty ? 'Mất tán cây hằng năm (ha)' : 'Mất tán cây hằng năm ${years.first}–${years.last} (ha)',
         child: Column(children: [
           SimpleBars(labels: [for (final y in years) y.length > 2 ? y.substring(2) : y], values: [for (final y in years) (annual[y] ?? 0) as num], color: AppColors.fire, unit: ' ha'),
           SourceNote('${h['source'] ?? 'Hansen GFC'} – mất tán cây mọi nguyên nhân (gồm khai thác rừng trồng), không đồng nhất với mất rừng pháp lý.'),
@@ -163,7 +166,7 @@ class _Change extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: 'Dự báo nguy cơ mất rừng ${fc['horizon'] ?? '2025–2026'}',
+        title: 'Dự báo nguy cơ mất rừng $forecastLabel'.trim(),
         child: Column(children: [
           KV('Mô hình', fc['model']?.toString()),
           KV('AUC kiểm định', v['auc'] == null ? null : fmtNum(v['auc'] as num, 3)),
@@ -172,24 +175,55 @@ class _Change extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 12),
-      SectionCard(
-        title: 'Biến động nghi vấn mới nhất',
-        trailing: TextButton(onPressed: () => context.go('/map'), child: const Text('Bản đồ')),
-        child: cand.isEmpty
-            ? const EmptyView('Không có điểm nghi vấn')
-            : Column(children: [
-                for (final c in cand.take(30))
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    leading: Icon(Icons.park, color: StatusChip.toneOf(c['status'] as String?)),
-                    title: Text('${c['id']} · ${c['commune_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${fmtNum(c['area_ha'] as num?, 1)} ha · ΔNDVI ${c['mean_dndvi']}${c['seasonal_leaf_fall_possible'] == true ? ' · có thể rụng lá mùa khô' : ''}'),
-                    trailing: StatusChip(c['statusLabel']?.toString() ?? '', color: StatusChip.toneOf(c['status'] as String?), dense: true),
-                    onTap: () => context.push('/object', extra: ObjectRef(kind: 'candidate', id: c['id'].toString(), props: c.cast<String, dynamic>(), point: LatLng((c['lat'] as num).toDouble(), (c['lon'] as num).toDouble()))),
-                  ),
-              ]),
-      ),
+      const _CandidateSection(),
     ]);
+  }
+}
+
+/// Vùng biến động nghi vấn đã công bố, lọc theo KỲ PHÂN TÍCH (các kỳ lấy từ dữ liệu, mới nhất trước).
+class _CandidateSection extends ConsumerStatefulWidget {
+  const _CandidateSection();
+  @override
+  ConsumerState<_CandidateSection> createState() => _CandidateSectionState();
+}
+
+class _CandidateSectionState extends ConsumerState<_CandidateSection> {
+  String window = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final g = ref.watch(candidatesProvider).asData?.value.data;
+    final all = [for (final f in ((g?['features'] as List?) ?? const []).cast<Map>()) (f['properties'] as Map).cast<String, dynamic>()];
+    final counts = <String, int>{};
+    for (final c in all) {
+      final w = (c['window'] ?? '').toString();
+      counts[w] = (counts[w] ?? 0) + 1;
+    }
+    final windows = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+    final rows = all.where((c) => window.isEmpty || c['window'] == window).toList()..sort((a, b) => ((b['area_ha'] as num?) ?? 0).compareTo((a['area_ha'] as num?) ?? 0));
+    return SectionCard(
+      title: 'Biến động nghi vấn (${rows.length} vùng)',
+      trailing: TextButton(onPressed: () => context.go('/map'), child: const Text('Bản đồ')),
+      child: all.isEmpty
+          ? const EmptyView('Chưa có kỳ phân tích nào được công bố')
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 6, runSpacing: 2, children: [
+                ChoiceChip(label: Text('Mọi kỳ (${all.length})', style: const TextStyle(fontSize: 12)), selected: window.isEmpty, onSelected: (_) => setState(() => window = '')),
+                for (final w in windows) ChoiceChip(label: Text('${fmtWindow(w, short: true)} (${counts[w]})', style: const TextStyle(fontSize: 12)), selected: window == w, onSelected: (_) => setState(() => window = w)),
+              ]),
+              if (window.isNotEmpty) SourceNote('Kỳ ${fmtWindow(window)}.'),
+              for (final c in rows.take(30))
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: Icon(Icons.park, color: StatusChip.toneOf(c['status'] as String?)),
+                  title: Text('${c['commune_name'] ?? 'Ngoài ranh xã'} · ${fmtNum(c['area_ha'] as num?, 1)} ha', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('Kỳ ${fmtWindow(c['window'], short: true)} · ΔNDVI ${c['mean_dndvi']}${c['seasonal_leaf_fall_possible'] == true ? ' · có thể rụng lá mùa khô' : ''}'),
+                  trailing: StatusChip(c['statusLabel']?.toString() ?? '', color: StatusChip.toneOf(c['status'] as String?), dense: true),
+                  onTap: c['lat'] == null ? null : () => context.push('/object', extra: ObjectRef(kind: 'candidate', id: c['id'].toString(), props: c, point: LatLng((c['lat'] as num).toDouble(), (c['lon'] as num).toDouble()))),
+                ),
+              if (rows.length > 30) SourceNote('Hiển thị 30 vùng lớn nhất trong ${rows.length} vùng; xem đầy đủ trên Bản đồ.'),
+            ]),
+    );
   }
 }

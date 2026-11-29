@@ -55,6 +55,7 @@ pub.get('/boundaries/communes', (req, res) => {
           cover: o.official_forest_cover_percent ?? null, special_ha: o.special_use_planning_ha ?? null, protection_ha: o.protection_planning_ha ?? null, production_ha: o.production_planning_ha ?? null,
           tree_share: c.landcover ? c.landcover.tree_cover_share : null, elev: c.landcover ? c.landcover.elevation_mean_m : null,
           loss_2024: c.loss ? c.loss.annual['2024'] : null, loss_5y: c.loss ? c.loss.last5 : null,
+          ...(() => { const ys = c.loss ? Object.keys(c.loss.annual).sort() : []; const y = ys[ys.length - 1]; return { loss_last: y ? c.loss.annual[y] : null, loss_last_year: y ? Number(y) : null }; })(),
           risk_mean: c.risk ? c.risk.mean_probability : null, risk_high_ha: c.risk ? c.risk.high_risk_ha : null, risk_expected_ha: c.risk ? c.risk.expected_loss_ha : null,
           danger_cls: fd && fd.current ? fd.current.cls : null, danger_p: fd && fd.current ? fd.current.p : null, danger_fwi: fd && fd.current ? fd.current.fwi : null, danger_max7: max7,
           hotspots_hist: hist ? hist.byCommune[c.code] || 0 : null, hotspots_7d: hist ? hist.nrtByCommune[c.code] || 0 : null,

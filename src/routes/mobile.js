@@ -80,6 +80,8 @@ r.get('/bootstrap', optionalAuth, (req, res) => {
   res.json({
     api_version: API_VERSION, min_app_version: MIN_APP_VERSION, server_time: new Date().toISOString(),
     user: u ? auth.publicUser(u) : null,
+    // nhãn năm/kỳ của dữ liệu đang dùng (tính từ dữ liệu) để ứng dụng không ghi cứng năm
+    data_context: (() => { const D = require('../lib/dataContext').dataContext(); return { forest_label: D.forestLabel, forest_year: D.forestYear, decision: D.decision, hansen_first: D.hansenFirst, hansen_last: D.hansenLast, forecast_label: D.forecastLabel, s2_month: D.s2Month || null }; })(),
     permissions: req.auth ? auth.permissionsOf(req.auth.role) : [],
     roles: ROLES,
     features: { demo_login: auth.demoEnabled(), register: true, offline: true, push: true },
@@ -147,7 +149,7 @@ r.get('/layers', optionalAuth, wrap(async (req, res) => {
     reports: { url: '/api/public/reports?limit=500' }, weather: { url: '/api/public/weather' },
   };
   const vector = items.filter((it) => (it.kind === 'vector' && VEC[it.id]) || it.kind === 'custom').map((it) => (it.kind === 'custom'
-    ? { id: it.id, title: it.title, group: 'maps', url: `/api/public/layers/custom/${it.layer_id}`, style: { color: it.color } }
+    ? { id: it.id, title: it.title, group: 'custom', url: `/api/public/layers/custom/${it.layer_id}`, style: { color: it.color }, big: Boolean((store.get('layers', it.layer_id) || {}).big), count: (store.get('layers', it.layer_id) || {}).feature_count ?? null }
     : { id: it.id, title: it.title, group: it.group, url: VEC[it.id].url, default: it.default_on, ...(VEC[it.id].choropleth ? { choropleth: VEC[it.id].choropleth } : {}) }));
   const groups = Object.fromEntries(catalog.groups().map((g) => [g.key, g.title]));
   if (req.auth && ['specialist', 'leader'].includes(req.auth.role)) vector.push({ id: 'tasks', title: 'Nhiệm vụ hiện trường', group: 'field', url: '/api/mobile/assignments', internal: true });
@@ -207,7 +209,7 @@ r.get('/fire/danger', (req, res) => {
 r.get('/fire/history', (req, res) => res.json({ hotspots: repo.firmsHistory(), burned: (({ points, ...b }) => b)(repo.burnedHistory() || { points: [] }) })); // eslint-disable-line no-unused-vars
 r.get('/imagery/products', (req, res) => {
   const ov = repo.overlays().filter((o) => /^s2-|^ndvi-/.test(o.id)).map((o) => ({ id: o.id, title: o.title, source: o.source, meaning: o.meaning, image: { url: o.url, coordinates: o.coordinates }, tiles: o.tiles || null, legend: o.legend || [] }));
-  res.json({ products: ov, monthly: repo.ndviSeries(req.query.code || null), satellite: 'Sentinel-2 SR Harmonized (Copernicus) – tổ hợp median tháng, 100 m; xử lý bằng Python trên máy chủ' });
+  res.json({ products: ov, monthly: repo.ndviSeries(req.query.code || null), satellite: (() => { const s = repo.overlays().find((o) => o.id === 's2-latest'); return `Sentinel-2 SR Harmonized (Copernicus) – tổ hợp median không mây theo tháng${s && s.month ? `; ảnh hiển thị mới nhất: tháng ${s.month.slice(5)}/${s.month.slice(0, 4)}${s.period ? ` (${s.period})` : ''}${s.resolution ? `, ${s.resolution}` : ''}` : ''}. Chuỗi chỉ số NDVI/NBR để phân tích biến động tính ở 100 m.`; })() });
 });
 r.get('/weather', (req, res) => res.json(repo.weatherSnapshot()));
 r.get('/weather/:code', (req, res) => res.json({ forecast: repo.dailyForecast(req.params.code), danger: (repo.fireDanger() || { communes: [] }).communes.filter((c) => c.code === req.params.code).map(({ recent, ...c }) => c)[0] || null })); // eslint-disable-line no-unused-vars
@@ -257,7 +259,8 @@ r.get('/reports/:code', optionalAuth, (req, res) => {
 
 // ---------- field work (M15, M16) ----------
 r.get('/assignments', requireAuth(), wrap(async (req, res) => {
-  const list = await field.listAssignments(req.auth, req.query);
+  const zonesSvc = require('../services/zones');
+  const list = (await field.listAssignments(req.auth, req.query)).map((a) => { const z = a.kind === 'survey' ? zonesSvc.forAssignment(a.id) : null; return z ? { ...a, zone: { code: z.code, kind_label: z.kind_label, area_ha: z.area_ha, geometry: z.geometry } } : a; });
   if (req.query.format === 'geojson') return res.json({ type: 'FeatureCollection', features: list.filter((a) => a.lon !== null).map((a) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.lon, a.lat] }, properties: { id: a.id, code: a.code, title: a.title, status: a.status, statusLabel: a.statusLabel, kind: a.kind } })) });
   return res.json(page(req, list));
 }));

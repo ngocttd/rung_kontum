@@ -3,11 +3,11 @@
 
 const publicGuide = {
   title: 'Hướng dẫn sử dụng – Cổng thông tin công khai',
-  lead: 'Dành cho người dân, doanh nghiệp, chủ rừng và cán bộ tra cứu thông tin. Không cần đăng nhập.',
+  lead: 'Dành cho người dân, doanh nghiệp, chủ rừng và cán bộ tra cứu thông tin. Xem thông tin không cần đăng nhập; chỉ tải dữ liệu bản đồ, theo dõi phản ánh của mình và bình luận bằng tên tài khoản mới cần đăng nhập (mục 12b, 13).',
   sections: [
     {
       id: 'tong-quan', title: '1. Tổng quan và điều hướng', icon: 'house-fill', img: 'p-home', caption: 'Trang chủ: số liệu nổi bật, dự báo – cảnh báo tổng hợp, tin tức và tài liệu',
-      intro: 'Thanh menu trên cùng dẫn tới các trang chức năng: Trang chủ, Bản đồ, Tài nguyên rừng, Cảnh báo cháy rừng (gồm Biến động và dự báo mất rừng), Tin tức, Thống kê, Tài liệu, Phản ánh và Giới thiệu.',
+      intro: 'Thanh menu trên cùng dẫn tới các trang chức năng: Trang chủ, Bản đồ, Tài nguyên rừng (gồm Hiện trạng theo xã, Lớp phủ qua các năm, Biến động và dự báo mất rừng, So sánh ảnh vệ tinh), Cảnh báo cháy rừng (gồm Dự báo 7 ngày, Điểm nóng, Thời tiết – Khí hậu), Tin tức, Thống kê, Tài liệu, Phản ánh và Giới thiệu. Bên phải là ô tìm kiếm, nút Tải dữ liệu (khi đã đăng nhập) và nút Đăng nhập / Tài khoản.',
       steps: [
         'Ô “Tìm kiếm…” ở góc phải tìm nhanh xã/phường, tin tức, tài liệu; chọn kết quả để mở trang tương ứng.',
         'Ô tìm kiếm không cần gõ dấu và nhận nhiều từ: tìm được trang chức năng, xã/phường, thôn/làng, toạ độ “14.35, 108.0”, mã phản ánh (PA-2026-0001), lớp bản đồ, tin tức, tài liệu.',
@@ -20,27 +20,29 @@ const publicGuide = {
       id: 'ban-do', title: '2. Bản đồ WebGIS', icon: 'map-fill', img: 'p-map', caption: 'Bản đồ WebGIS: cây lớp bên trái, bản đồ ở giữa, thông tin đối tượng và dự báo bên phải',
       intro: 'Trang Bản đồ cho phép xem chồng nhiều lớp dữ liệu: ranh giới hành chính, tài nguyên rừng, lớp phủ theo năm (Dynamic World), biến động và dự báo mất rừng, điểm nóng và nguy cơ cháy, thời tiết, phản ánh, bản đồ chuyên đề đã xuất bản.',
       steps: [
-        'Khung “Lớp bản đồ” (trái) có hai thẻ: “Chuyên đề” (các lớp nghiệp vụ, chia nhóm HÀNH CHÍNH, CHUYÊN ĐỀ RỪNG, CẢNH BÁO CHÁY RỪNG, MÔI TRƯỜNG & HIỆN TRƯỜNG, BẢN ĐỒ CHUYÊN ĐỀ) và “Dữ liệu nền” (bản đồ nền, ảnh Sentinel-2, địa hình, NDVI).',
+        'Khung “Lớp bản đồ” (trái) có hai thẻ: “Chuyên đề” – các lớp nghiệp vụ chia theo mục HÀNH CHÍNH, TÀI NGUYÊN RỪNG (hiện trạng, lớp phủ theo năm), BIẾN ĐỘNG RỪNG, CẢNH BÁO CHÁY RỪNG, MÔI TRƯỜNG & HIỆN TRƯỜNG, BẢN ĐỒ CHUYÊN ĐỀ; và “Dữ liệu nền” – bản đồ nền, ẢNH VỆ TINH (ảnh Sentinel-2 tháng mới nhất và theo mùa từng năm, phân loại ảnh), ĐỊA HÌNH & CHỈ SỐ (địa hình, NDVI, thời tiết ERA5). Ô “Tìm kiếm lớp dữ liệu” lọc nhanh theo tên.',
         'Đánh dấu ô vuông để bật/tắt lớp. Dòng “Đang bật N lớp” cho biết số lớp đang hiển thị; “Tắt lớp chuyên đề” tắt nhanh tất cả.',
         'Biểu tượng bánh răng ⚙ mở thanh trượt độ trong suốt; biểu tượng ⋯ hiện nguồn và ý nghĩa lớp.',
         'Các lớp “theo xã” (che phủ, diện tích rừng, xác suất mất rừng, cấp nguy cơ cháy) tô màu toàn bộ xã; chỉ một lớp tô màu được bật tại một thời điểm.',
         'Nhấp vào xã, điểm nóng, điểm biến động hoặc phản ánh để xem chi tiết ở khung “Thông tin đối tượng” (thẻ Điểm nóng cháy / Rừng / Hành chính).',
         'Ô tìm kiếm trên bản đồ nhận tên địa danh hoặc toạ độ dạng “14.35, 108.0”.',
-        'Thanh công cụ: Chọn, Đo khoảng cách, Đo diện tích (nhấp liên tiếp các đỉnh, nhấp đúp để kết thúc), Toạ độ (nhấp để sao chép), Xuất bản đồ (ảnh PNG), Chia sẻ (liên kết giữ vị trí và lớp đang bật), In.',
+        'Thanh công cụ: Chọn, Đo khoảng cách, Đo diện tích (nhấp liên tiếp các đỉnh, nhấp đúp để kết thúc), Toạ độ (nhấp một điểm để xem toạ độ WGS84 và X, Y theo VN-2000 với kinh tuyến trục, múi chiếu tự chọn; có nút sao chép), Xuất bản đồ (ảnh PNG), Chia sẻ (liên kết giữ vị trí và lớp đang bật), In.',
         '“Khoảng cách dân cư”: nhấp một điểm (ví dụ điểm cháy) để xem khoảng cách đường chim bay tới 3 thôn/làng gần nhất, đường giao thông gần nhất và cơ sở ứng cứu (PCCC, công an, y tế) – dữ liệu OpenStreetMap.',
         '“Chỉ đường”: nhấp điểm đi (hoặc bấm “dùng vị trí của tôi”) rồi nhấp điểm đến; hệ thống vẽ đường ngắn nhất trên mạng đường OpenStreetMap, ghi quãng đường và thời gian ước tính; đoạn từ đường tới đích trong rừng vẽ nét đứt (đi bộ).',
         '“So sánh ảnh” mở trang so sánh hai thời điểm ảnh vệ tinh bằng thanh trượt (mục 12).',
         'Nhóm MÔI TRƯỜNG & HIỆN TRƯỜNG có bản đồ nhiệt độ cao nhất, lượng mưa, tốc độ gió hôm nay (dự báo Open-Meteo nội suy từ 40 điểm xã) và ngày gần nhất của tái phân tích ERA5-Land (lưới ~11 km), kèm lớp mũi tên hướng gió.',
         'Nhóm CẢNH BÁO CHÁY RỪNG › “Yếu tố môi trường gây cháy”: độ ẩm thực vật NDMI (Sentinel-2 tháng mới nhất) và nhiệt độ bề mặt đất ban ngày LST (MODIS 8 ngày, 1 km).',
         'Lớp “Vùng biến động nghi vấn”: ngay dưới tên lớp có ô chọn KỲ PHÂN TÍCH (ví dụ 07–09/2026 so với cùng kỳ 2024–2025, kèm số vùng); chọn một kỳ để chỉ hiện các vùng của kỳ đó, hoặc “Mọi kỳ đã công bố”. Danh sách kỳ là các kỳ cán bộ đã công bố; kỳ chưa công bố không xuất hiện. Trang Biến động rừng có cùng ô chọn kỳ, lọc đồng thời danh sách và bản đồ.',
+        'Dữ liệu các năm kế tiếp tự xuất hiện, không cần cấu hình: lớp phủ Dynamic World có thêm năm hiện tại (ghi “tạm tính đến nay”) và năm mới khi sang năm; ảnh Sentinel-2 và NDVI theo mùa (khô 01–04, mưa 06–10) được dựng cho mọi năm đã đủ ảnh các tháng của mùa; dự báo nguy cơ mất rừng luôn tính cho 2 năm kế tiếp năm cuối của dữ liệu Hansen (giai đoạn ghi trong tên lớp) và tự dịch khi Hansen phát hành năm mới; hiện trạng rừng theo quyết định công bố của năm gần nhất đã nạp.',
         'Tên mỗi lớp ảnh ghi rõ thời gian của dữ liệu: “Ảnh Sentinel-2 tháng mm/yyyy (tổ hợp 01–31/mm/yyyy, 10 m)”, “NDMI mm/yyyy”, “Nhiệt độ bề mặt đất (dd/mm–dd/mm/yyyy)”. Ảnh Sentinel-2 và NDMI là tổ hợp không mây của THÁNG TRỌN GẦN NHẤT (tháng đang diễn ra chưa đủ ảnh, được dựng vào ngày 5 tháng sau); LST là kỳ 8 ngày mới nhất NASA đã phát hành (trễ khoảng 1–2 tuần). Ảnh Sentinel-2 hiển thị ở độ phân giải gốc 10 m – phóng tới mức 14 để xem chi tiết; chỗ trống là mây phủ cả tháng.',
         'Lớp “Phản ánh hiện trường (công khai)” chỉ gồm phản ánh đã được cán bộ cho phép công khai; cạnh tên lớp có số hồ sơ đang công khai. Khi ghi “chưa có hồ sơ công khai” thì bật lớp sẽ không có điểm nào – đây không phải lỗi.',
         'Thẻ “Dữ liệu nền” › “Phân loại ảnh (tự động)”: kết quả phân loại lớp phủ từ ảnh tháng do cán bộ công bố (ghi rõ độ chính xác).',
         'Các nút bên phải bản đồ đổi nền: Vệ tinh, Đường phố, Địa hình, Ảnh nền nhạt và chế độ 3D.',
         'Chú giải của các lớp đang bật hiện ở góc dưới bản đồ.',
+        'Trang Bản đồ chỉ giữ phần liên quan trực tiếp tới bản đồ (lớp, thông tin đối tượng, thẻ dự báo nguy cơ cháy theo ngày). Biểu đồ và số liệu chi tiết không lặp lại ở đây: dòng “Số liệu, biểu đồ chi tiết” dưới bản đồ dẫn tới đúng trang chuyên đề – điểm nóng (Cảnh báo cháy), hiện trạng và quy hoạch 3 loại rừng (Tài nguyên rừng), biến động và dự báo mất rừng, so sánh ảnh, thời tiết, thống kê theo xã.',
       ],
       notes: [
-        { type: 'tip', text: 'Có thể mở thẳng một lớp bằng liên kết, ví dụ /ban-do?lop=dw-2025; thêm #kinh_độ,vĩ_độ,mức_zoom để mở đúng vị trí.' },
+        { type: 'tip', text: 'Có thể mở thẳng một lớp bằng liên kết, ví dụ /ban-do?lop=dw-2025; thêm #kinh_độ,vĩ_độ,mức_zoom để mở đúng vị trí – bản đồ cắm một ghim đỏ kèm toạ độ tại điểm được dẫn tới.' },
       ],
     },
     {
@@ -57,7 +59,7 @@ const publicGuide = {
       id: 'tai-nguyen', title: '4. Tài nguyên rừng', icon: 'tree-fill', img: 'p-forest', caption: 'Trang Tài nguyên rừng',
       intro: 'Xem hiện trạng rừng theo 40 xã/phường theo quyết định công bố mới nhất (chọn được năm số liệu khác nếu đã nạp), quy hoạch 3 loại rừng, biến động tán rừng và lớp phủ qua các năm.',
       steps: [
-        'Chọn thẻ ở đầu trang: Tổng quan, Hiện trạng rừng, Phân loại rừng, Rừng đặc dụng/phòng hộ/sản xuất, Lớp phủ qua các năm.',
+        'Chọn thẻ ở đầu trang: Tổng quan, Hiện trạng rừng, Phân loại rừng, Rừng đặc dụng/phòng hộ/sản xuất, Lớp phủ qua các năm, và “Chủ rừng, diễn biến” (diện tích rừng theo chủ quản lý, mục đích sử dụng, diễn biến theo nguyên nhân, rừng trồng theo loài cây – lấy từ phụ lục quyết định công bố, số liệu toàn tỉnh).',
         'Thẻ “Lớp phủ qua các năm”: biểu đồ diện tích 8 lớp phủ mọi năm (chọn toàn vùng hoặc một xã); chọn “năm đầu → năm cuối” để xem cây gỗ giữ nguyên/mất/tăng, ma trận chuyển đổi lớp phủ và bảng mất – tăng cây gỗ theo xã.',
         'Ô “Năm” ở khung bộ lọc: số liệu hiện trạng công bố (các năm đã nạp) hoặc lớp phủ Dynamic World từng năm; bản đồ lớp phủ của dự án ghi rõ “tham khảo”.',
         'Khung “Bộ lọc dữ liệu”: chọn năm, loại rừng, đơn vị hành chính, các lớp hiển thị thêm rồi bấm “Áp dụng bộ lọc”.',
@@ -69,6 +71,8 @@ const publicGuide = {
       id: 'bien-dong', title: '5. Biến động và dự báo mất rừng', icon: 'graph-up-arrow', img: 'p-change', caption: 'Trang Biến động và dự báo mất rừng',
       intro: 'Theo dõi các vùng nghi vấn biến động phát hiện từ chuỗi ảnh Sentinel-2 hằng tháng, bản đồ xác suất mất rừng cho giai đoạn dự báo kế tiếp và lịch sử mất tán cây Hansen từ 2001 đến năm mới nhất đã phát hành (tự nâng phiên bản).',
       steps: [
+        'Ô chọn kỳ ở đầu danh sách: “Mọi kỳ phân tích đã công bố” hoặc một kỳ cụ thể (ví dụ 07–09/2026, kèm số vùng) – lọc đồng thời danh sách và các vùng trên bản đồ; ô thứ hai lọc theo trạng thái xác minh.',
+        'Các con số ở đầu trang (số vùng nghi vấn, diện tích, số kỳ) và danh sách chỉ gồm kết quả đã được cán bộ công bố. Vùng nghi vấn được phát hiện từ ảnh Sentinel-2 ở độ phân giải 20 m (vùng từ 0,5 ha); các kỳ chạy trước khi nâng cấp ở 100 m (vùng từ 3 ha) – trang chi tiết mỗi vùng ghi rõ căn cứ.',
         'Danh sách “Biến động nghi vấn” xếp theo mức độ; nhấp một dòng để bay tới vị trí và xem “Chi tiết điểm biến động” (chênh lệch NDVI/NBR, diện tích, trạng thái xác minh).',
         'Bảng “Dự báo nguy cơ mất rừng theo xã” cho biết xác suất và diện tích dự báo; phần “Kiểm định mô hình” trình bày độ tin cậy (AUC).',
         'Cột “Mất tán cây” trong bảng dự báo: chọn 5 năm gần nhất hoặc từng năm. Ma trận chuyển đổi lớp phủ xem ở Tài nguyên rừng › Lớp phủ qua các năm.',
@@ -102,6 +106,7 @@ const publicGuide = {
         'Đính kèm tối đa 5 ảnh; nhập họ tên, số điện thoại để cán bộ liên hệ (không công khai).',
         'Bấm Gửi và ghi lại mã hồ sơ dạng PA-2026-xxxx.',
         'Tra cứu tiến độ: nhập mã hồ sơ ở khung “Thông tin phản ánh” rồi bấm “Tra cứu”. Các trạng thái: Đã tiếp nhận → Đang xác minh → Đang xử lý → Đã xử lý / Không đủ căn cứ → Đã đóng.',
+        'Danh sách công khai phân biệt “Người dân phản ánh” và “Cán bộ ghi nhận” ở cột Nguồn, có ô lọc theo nguồn.',
       ],
       notes: [{ type: 'tip', text: 'Danh sách công khai chỉ hiện phản ánh đã được cán bộ cho phép công khai; thông tin người gửi luôn được bảo mật. Mỗi địa chỉ gửi tối đa 5 phản ánh/giờ để chống spam.' }],
     },
@@ -116,11 +121,12 @@ const publicGuide = {
     },
     {
       id: 'thong-ke', title: '9. Thống kê – báo cáo', icon: 'bar-chart-fill', img: 'p-stats', caption: 'Trang Thống kê',
-      intro: 'Tổng hợp số liệu theo xã: rừng, mất tán cây, điểm nóng theo tháng, số ngày theo cấp nguy cơ cháy, dự báo mất rừng. Mọi năm, giai đoạn trên trang lấy từ dữ liệu mới nhất.',
+      intro: 'Tổng hợp số liệu theo xã và theo năm: hiện trạng rừng, cơ cấu 3 loại rừng, mất tán cây, số ngày theo cấp nguy cơ cháy; tô màu bản đồ theo chỉ tiêu và xuất báo cáo. Mọi năm, giai đoạn trên trang lấy từ dữ liệu mới nhất.',
       steps: [
         'Ô “Năm số liệu”: chọn năm hiện trạng rừng đã nạp (mặc định năm mới nhất); bảng, bản đồ và tệp xuất theo năm đã chọn.',
         'Chọn chỉ tiêu để tô màu bản đồ thống kê theo xã.',
         'Phần “Xuất báo cáo”: tải bảng Excel (.xlsx) hoặc CSV, kèm ghi chú nguồn dữ liệu.',
+        'Trang Thống kê chỉ giữ các số liệu thay đổi theo bộ lọc Năm – Phạm vi (thẻ chỉ số, bản đồ và bảng theo xã, mất tán cây, cơ cấu 3 loại rừng, ngày-xã theo cấp nguy cơ cháy) và phần xuất báo cáo. Biểu đồ toàn vùng như điểm nóng theo tháng, dự báo nguy cơ mất rừng theo xã nằm ở trang Cảnh báo cháy rừng và Biến động rừng (có liên kết ngay trên trang).',
       ],
     },
     {
@@ -149,16 +155,26 @@ const publicGuide = {
       notes: [{ type: 'tip', text: 'Ảnh một tháng được dựng lần đầu khi chọn (vài giây), các lần sau mở ngay. Vùng trống là pixel bị mây che cả tháng.' }],
     },
     {
-      id: 'tai-du-lieu', title: '12b. Tải dữ liệu bản đồ, chuyển toạ độ VN-2000', icon: 'download', img: null, caption: '',
+      id: 'tai-du-lieu', title: '12b. Tải dữ liệu bản đồ, chuyển toạ độ VN-2000', icon: 'download', img: 'p-downloads', caption: 'Trang Tải dữ liệu: chọn định dạng, hệ toạ độ; lọc theo kiểu, nhóm, từ khoá',
       intro: 'Người dùng đã đăng nhập (tài khoản người dân hoặc cán bộ) tải được dữ liệu các lớp đang công bố: lớp vector ra Shapefile, KML, GeoJSON, Excel, CSV; lớp ảnh ra GeoTIFF có toạ độ.',
       steps: [
         'Bấm biểu tượng tải xuống cạnh nút tài khoản (hoặc mở /tai-du-lieu). Chọn định dạng và hệ toạ độ ở khung trên cùng rồi bấm “Tải” ở lớp cần lấy.',
+        'Tìm lớp cần tải: chọn thẻ “Tất cả / Vector / Ảnh GeoTIFF”, chọn “Nhóm dữ liệu”, hoặc gõ từ khoá vào ô “Tìm lớp” (tên lớp, năm, nguồn – gõ nhiều từ để thu hẹp, ví dụ “NDVI 2026”). Ba bộ lọc kết hợp với nhau; dòng “Hiển thị n/N lớp” cho biết số kết quả. Các nhóm thu gọn được: bấm tên nhóm để mở/đóng, hoặc “Mở tất cả nhóm”; khi đang lọc, nhóm có kết quả tự mở.',
         'Hệ toạ độ: WGS84 (kinh/vĩ độ), WGS84 UTM múi 48N/49N, hoặc VN-2000 với kinh tuyến trục và múi chiếu tự chọn. Kon Tum vắt qua kinh tuyến 108°: múi 6° có hai kinh tuyến trục (105° – múi 48, 111° – múi 49); múi 3° dùng 107°30′ (Kon Tum cũ) hoặc 108°00′ (Quảng Ngãi).',
         'Trên trang Bản đồ, công cụ “Tọa độ”: nhấp một điểm để xem toạ độ WGS84 và X, Y VN-2000 theo kinh tuyến trục, múi chiếu chọn trong hộp thông tin.',
-        'Trang Tài nguyên rừng có thêm thẻ “Chủ rừng, diễn biến”: diện tích rừng theo chủ quản lý, mục đích sử dụng, diễn biến theo nguyên nhân, rừng trồng theo loài cây – lấy từ phụ lục quyết định công bố (số liệu toàn tỉnh).',
-        'Trang Phản ánh phân biệt “Người dân phản ánh” và “Cán bộ ghi nhận” (cột Nguồn, có ô lọc).',
       ],
       notes: [{ type: 'warn', text: 'Dữ liệu từ phân tích ảnh là thông tin tham khảo, ghi nguồn khi sử dụng. Chuyển đổi VN-2000 dùng 7 tham số của Bộ TN&MT, sai số cỡ dưới 1 m.' }],
+    },
+    {
+      id: 'chu-rung', title: '12c. Chủ rừng: xem và phản hồi thông báo của kiểm lâm', icon: 'megaphone-fill', img: null, caption: '',
+      intro: 'Khi phát hiện điểm nóng, vùng nghi mất rừng hoặc vùng khoanh trong diện tích có chủ quản lý, kiểm lâm tạo một thông báo có mã TB-… và gửi cho chủ rừng một đường liên kết riêng (qua điện thoại, Zalo, thư điện tử hoặc văn bản). Mở liên kết không cần tài khoản.',
+      steps: [
+        'Mở liên kết nhận được (dạng …/thong-bao-chu-rung/…): trang hiện nội dung thông báo, loại sự việc, toạ độ và bản đồ vị trí cần kiểm tra, kèm hạn phản hồi nếu có.',
+        'Bấm “Xác nhận đã nhận” để kiểm lâm biết thông báo đã tới nơi.',
+        'Sau khi kiểm tra thực tế, chọn kết quả (ví dụ có/không có cháy, có/không có tác động rừng), ghi nội dung, họ tên và số điện thoại người phản hồi rồi gửi. Kiểm lâm nhận ngay phản hồi trên trang quản trị.',
+        'Chủ rừng có tài khoản được kiểm lâm liên kết còn nhận thông báo trên ứng dụng MobileGIS; chạm thông báo để mở đúng trang này.',
+      ],
+      notes: [{ type: 'warn', text: 'Liên kết là riêng cho từng thông báo – không chuyển tiếp cho người không liên quan. Thông báo là đề nghị kiểm tra dựa trên dữ liệu vệ tinh hoặc khoanh vùng của cán bộ, chưa phải kết luận vi phạm.' }],
     },
     {
       id: 'tai-khoan', title: '13. Tài khoản người dân, bình luận tin bài', icon: 'person-circle', img: null, caption: '',
@@ -205,11 +221,11 @@ const adminGuide = {
     },
     {
       id: 'du-lieu', title: '3. Lớp dữ liệu, lô rừng (lớp vector)', icon: 'layers-fill', img: 'a-layers', caption: 'Quản lý lớp dữ liệu không gian',
-      intro: 'Nhập lớp vector bổ sung để hiển thị trên bản đồ công khai, ví dụ ranh giới khu bảo tồn, chòi canh lửa, tuyến tuần tra. Hỗ trợ GeoJSON, Shapefile (nén .zip), Excel .xlsx và CSV có cột toạ độ.',
+      intro: 'Nhập lớp vector bổ sung để hiển thị trên bản đồ công khai, ví dụ ranh giới khu bảo tồn, chòi canh lửa, tuyến tuần tra, bản đồ lô rừng kiểm kê. Hỗ trợ Shapefile (nén .zip), MapInfo (nén .zip bộ .TAB hoặc .MIF/.MID), KML/KMZ, GeoJSON, Excel .xlsx và CSV có cột toạ độ. Quản lý từng lô, so sánh các kỳ: xem mục 12a.',
       steps: [
         'Thẻ “Lớp dữ liệu bản đồ”: mọi lớp trên Bản đồ WebGIS, MobileGIS, trang Tài nguyên rừng và API chia sẻ (lớp hệ thống, lớp ảnh tự sinh, bản đồ PDF/GeoTIFF đã xuất bản, lớp vector). Sửa ô Nhóm, Tên hiển thị, Thứ tự hoặc đánh dấu Bật sẵn / Tài nguyên rừng → nút “Lưu thay đổi” của dòng đó sáng lên, bấm để lưu. “Ẩn/Hiện”: tạm gỡ khỏi bản đồ. “Xoá”: lớp vector bổ sung và bản đồ chuyên đề bị xoá hẳn dữ liệu; lớp hệ thống chỉ gỡ khỏi danh mục, khôi phục được ở mục “Lớp đã gỡ” cuối trang. Bản trùng dữ liệu được ẩn sẵn, có ghi chú lý do.',
         'Thẻ “Danh mục nhóm lớp”: quản lý các nhóm của cây lớp – tên nhóm, mục lớn (ví dụ TÀI NGUYÊN RỪNG), thẻ Chuyên đề/Dữ liệu nền, thứ tự, ẩn nhóm (ẩn mọi lớp trong nhóm). Thêm nhóm mới ở cuối trang rồi gán lớp vào nhóm ở thẻ “Lớp dữ liệu bản đồ”. Nhóm mặc định chỉ đổi tên/ẩn/sắp xếp; nhóm do quản trị thêm xoá được (lớp trong nhóm về nhóm mặc định).',
-        'Thẻ “Nhập lớp”: chọn tệp (≤ 25 MB) và hệ toạ độ nguồn – để “Tự nhận” nếu Shapefile có .prj; Excel/CSV toạ độ mét chọn VN-2000 múi 3° KT 107°45′ (Kon Tum), VN-2000 UTM 48 hoặc WGS84/UTM 48N.',
+        'Thẻ “Nhập lớp”: chọn tệp (tới 200 MB) và hệ toạ độ nguồn – để “Tự nhận” nếu tệp có khai báo (.prj của Shapefile, CoordSys của MapInfo); tệp toạ độ mét không khai báo thì chọn đúng VN-2000 theo kinh tuyến trục và múi chiếu của bản đồ gốc: Kon Tum (cũ) dùng 107°30′ múi 3°, ngoài ra có 108°00′ múi 3° và múi 6° với kinh tuyến 105° hoặc 111°; hoặc WGS84/UTM 48N, 49N. Ghi “Năm dữ liệu” và “Bộ dữ liệu” nếu là bản đồ kiểm kê theo kỳ.',
         'Shapefile: nén .shp, .shx, .dbf, .prj (và .cpg) thành một tệp .zip. Excel/CSV: dòng đầu là tiêu đề, có cột lon/lat (Kinh độ/Vĩ độ) hoặc x/y; các cột khác thành thuộc tính.',
         'Hệ thống chuyển về WGS84, kiểm tra hình học; lớp hợp lệ vào “Chờ duyệt”, lỗi/cảnh báo (ví dụ cột kinh/vĩ bị đảo) được ghi ở cột ghi chú.',
         'Bấm “Duyệt công bố” để lớp xuất hiện trong nhóm “Lớp vector bổ sung” trên trang Bản đồ; “Gỡ công bố” để ẩn; “Sửa” để đổi tên, nguồn, mô tả, màu.',
@@ -231,7 +247,7 @@ const adminGuide = {
     },
     {
       id: 'ban-do', title: '4. Bản đồ ảnh (GeoTIFF/ảnh) và Bản đồ PDF', icon: 'map-fill', img: 'a-maps', caption: 'Danh sách dữ liệu bản đồ',
-      intro: 'Hai mục tách riêng trên menu: “Dữ liệu bản đồ” (GeoTIFF, ảnh bản đồ JPG/PNG/TIFF, gói .mpk – sau khi duyệt thành lớp tham khảo trên WebGIS và API) và “Bản đồ PDF” (tài liệu, hiện ở trang Tài liệu). Cả hai theo quy trình: Tải lên → Xử lý → (Nắn chỉnh) → Gửi duyệt → Xuất bản. Dữ liệu bản đồ của dự án không dùng để tính thống kê.',
+      intro: 'Hai mục tách riêng trên menu: “Bản đồ ảnh (GeoTIFF)” (GeoTIFF, ảnh bản đồ JPG/PNG/TIFF, gói .mpk – sau khi duyệt thành lớp tham khảo trên WebGIS và API) và “Bản đồ PDF” (tài liệu, hiện ở trang Tài liệu). Cả hai theo quy trình: Tải lên → Xử lý → (Nắn chỉnh) → Gửi duyệt → Xuất bản. Dữ liệu bản đồ của dự án không dùng để tính thống kê.',
       steps: [
         'Lọc theo trạng thái, chuyên đề, định dạng hoặc tìm theo tên.',
         'Trạng thái: Đã tải lên → Đang xử lý → Cần nắn chỉnh / Chờ gửi duyệt → Chờ duyệt → Đã xuất bản; có thể Trả về hiệu chỉnh, Thu hồi; Lỗi xử lý nếu tệp hỏng.',
@@ -264,40 +280,45 @@ const adminGuide = {
       notes: [{ type: 'tip', text: 'Quyền được kiểm tra ở máy chủ: cán bộ không xuất bản hay xoá được dù cố gửi yêu cầu trực tiếp. Mọi thao tác ghi vào nhật ký bộ dữ liệu.' }],
     },
     {
-      id: 'anh-ve-tinh', title: '7. Ảnh vệ tinh và tài nguyên rừng', icon: 'globe2', img: 'a-imagery', caption: 'Ảnh vệ tinh Sentinel-2 theo tháng',
-      intro: 'Trang “Ảnh vệ tinh” liệt kê ảnh tổng hợp Sentinel-2 theo tháng (tỷ lệ điểm ảnh hợp lệ, chỉ số NDVI/NDMI/NBR); trang “Tài nguyên rừng” có hai thẻ: “Hiện trạng rừng (số liệu công bố)” – nạp số liệu năm mới từ tệp Excel biểu 4 của quyết định (tải lên → kiểm tra khớp 40 xã → xác nhận), và “Chuỗi lớp phủ hằng năm” – trạng thái dữ liệu Dynamic World từng năm, nút “Cập nhật ngay”.',
+      id: 'anh-ve-tinh', title: '7. Ảnh vệ tinh và Số liệu rừng công bố', icon: 'globe2', img: 'a-imagery', caption: 'Ảnh vệ tinh Sentinel-2 theo tháng',
+      intro: 'Trang “Ảnh vệ tinh” liệt kê ảnh tổng hợp Sentinel-2 theo tháng (tỷ lệ điểm ảnh hợp lệ, chỉ số NDVI/NDMI/NBR); trang “Số liệu rừng công bố” có hai thẻ: “Hiện trạng rừng (số liệu công bố)” – nạp số liệu năm mới từ tệp Excel biểu 4 của quyết định (tải lên → kiểm tra khớp 40 xã → xác nhận), và “Chuỗi lớp phủ hằng năm” – trạng thái dữ liệu Dynamic World từng năm, nút “Cập nhật ngay”.',
       steps: [
         'Thẻ “Chuỗi ảnh hằng tháng”: tỷ lệ điểm ảnh hợp lệ (không mây) từng tháng; nhấp ô tháng để xem ảnh màu tự nhiên; “GeoTIFF” tải ảnh gốc 6 băng (B2, B3, B4, B8, B11, B12) + số quan sát, 100 m.',
         'Thẻ “Phân loại ảnh”: chọn tháng (nên chọn tháng mùa khô ít mây) → “Chạy phân loại”. Mô hình Random Forest học từ 389 mẫu thực địa Mau_KON_TUM_2025, phân 5 lớp; bảng kết quả ghi độ chính xác (đánh giá chéo), kappa, diện tích từng lớp; xem ảnh, tải GeoTIFF; “Công bố” để hiện trên bản đồ công khai.',
         '“So sánh ảnh” mở trang so sánh hai tháng/hai sản phẩm bằng thanh trượt.',
         'Lớp “Ảnh Sentinel-2 tháng …” trên bản đồ được dựng lại ở 10 m (ô ảnh tới mức phóng 14) trong tác vụ hằng tháng; cả vùng khoảng 100 triệu điểm ảnh nên bước này mất 30–60 phút. Tác vụ tự động chỉ chạy khi máy chủ đang bật: lần chạy bị gián đoạn (máy chủ khởi động lại) được thử lại sau 30 phút, tối đa 3 lần; nếu máy chủ tắt qua mốc lịch thì vào Phân tích bấm “Chạy ngay”.',
         'Thẻ “Sản phẩm hiển thị” liệt kê và cho tải ảnh mọi lớp ảnh trên bản đồ. Ảnh tháng mới được tải tự động bởi tác vụ “Ảnh Sentinel-2 tháng mới…” ở trang Phân tích.',
+        'Nút “Tìm và tải ảnh Sentinel-2” trên trang Ảnh vệ tinh: tải ảnh gốc theo vùng (xã, vùng khoanh, cả vùng), khoảng ngày, độ phủ mây và độ phân giải 10/20/30/60 m – xem mục 12c. Ba việc dễ nhầm: (a) trang này tải ảnh GỐC về máy; (b) tác vụ hằng tháng ở trang Phân tích dựng lớp ảnh HIỂN THỊ trên bản đồ; (c) phân tích biến động theo yêu cầu tính trên Google Earth Engine, không cần tải ảnh.',
       ],
       notes: [{ type: 'warn', text: 'Phân loại tự động (100 m, độ chính xác ~68%) chỉ để tham khảo, phát hiện thay đổi lớn; số liệu rừng chính thức theo quyết định công bố hằng năm.' }],
     },
     {
-      id: 'phan-tich', title: '8. Phân tích (Python) và lịch chạy tự động', icon: 'graph-up-arrow', img: 'a-analysis', caption: 'Lịch chạy tự động các luồng phân tích',
-      intro: 'Các luồng xử lý Python chạy tự động theo lịch để giám sát, cảnh báo liên tục mà không cần thao tác tay.',
+      id: 'phan-tich', title: '8. Phân tích (Python) và lịch chạy tự động', icon: 'graph-up-arrow', img: 'a-analysis', caption: 'Mục 2 – Phân tích biến động rừng: A tự động theo lịch, B và C chạy theo yêu cầu',
+      intro: 'Trang điều phối mọi xử lý Python: các tác vụ cập nhật dữ liệu chạy tự động theo lịch, cán bộ chạy phân tích biến động theo yêu cầu, công bố kết quả và theo dõi sản phẩm nào đang hiển thị ở trang công khai.',
       steps: [
+        'Bố cục trang theo đúng trình tự làm việc: (1) Kết quả chờ công bố – NƠI DUY NHẤT để công bố kết quả; (2) Phân tích biến động rừng – A: kết quả tự động theo lịch và chế độ công bố, B: chạy theo yêu cầu từ ảnh Sentinel-2, C: chạy theo yêu cầu mất tán cây Hansen, kèm bảng các kỳ đã chạy; (3) Lịch chạy tự động – bảng tác vụ, chu kỳ, tuỳ chọn tải ảnh khi chạy tay; (4) Sản phẩm đang hiển thị công khai; (5) Lịch sử chạy.',
+        'Mục (4) “Sản phẩm đang hiển thị công khai” trả lời ba câu hỏi cho từng sản phẩm (điểm nóng, dự báo nguy cơ cháy, vùng biến động tự động và theo yêu cầu, dự báo nguy cơ mất rừng, mất tán cây, lớp phủ, ảnh Sentinel-2, NDVI/NDMI, ảnh theo mùa, nhiệt độ bề mặt, thời tiết, hiện trạng rừng): dữ liệu của thời gian nào, có cần duyệt mới hiện không, và người dân xem ở trang nào (có liên kết mở thẳng trang công khai). Trang công khai chỉ dùng kết quả ĐÃ CÔNG BỐ – kể cả các con số tổng hợp ở đầu trang Biến động rừng và biểu đồ ở Tài nguyên rừng.',
         '“Cập nhật khí tượng Open-Meteo và chỉ số nguy cơ cháy” – mặc định mỗi 3 giờ.',
         '“Cập nhật tái phân tích ERA5-Land (GEE)…” – mặc định mỗi ngày (ERA5-Land trễ khoảng 5 ngày).',
         '“Ảnh Sentinel-2 tháng mới, biến động nghi vấn và dự báo nguy cơ mất rừng” – chỉ chọn được mỗi tháng (mặc định) hoặc mỗi quý; chạy ngày 5 lúc 02:00 (quý: tháng 1, 4, 7, 10) để tháng vừa kết thúc đã đủ ảnh. Ảnh quang học hay bị mây nên không đặt chu kỳ ngày/tuần. Dòng báo lỗi có liên kết “xem nhật ký lỗi”.',
         'Tác vụ này mặc định CHỈ tải bổ sung ảnh tổ hợp của tháng trọn vẹn còn thiếu (thường là tháng vừa kết thúc), không tải lại các tháng đã có. Khi cần chạy tay với thông số khác, mở “Tuỳ chọn tải ảnh khi chạy tay” ngay dưới tên tác vụ (đây là chọn tháng để TẢI LẠI ẢNH; còn khung “Phân tích biến động theo khoảng tháng” là chọn khoảng tháng để PHÂN TÍCH trên ảnh đã tải, không tải ảnh mới): “Tải lại từ tháng … đến tháng …” (chỉ tháng đã kết thúc, từ 01/2024), “Độ phủ mây tối đa của cảnh” (mặc định 70 %; đặt thấp hơn thì ảnh sạch hơn nhưng có thể không còn cảnh nào – khi đó hệ thống giữ tệp cũ), “Độ phân giải lớp hiển thị” (10 m hoặc 20 m) rồi bấm “Chạy ngay”. Để trống tất cả = chạy như lịch tự động. Tuỳ chọn đã dùng được ghi ở đầu nhật ký lần chạy và trong nhật ký hệ thống.',
-        'Ảnh dùng cho phân tích biến động luôn là tổ hợp tháng 6 kênh ở 100 m (cố định để so sánh được giữa các tháng); độ phân giải 10/20 m áp dụng cho lớp ảnh xem trên Bản đồ. Cần ảnh gốc 10–60 m theo khoảng ngày, xã, vùng khoanh: dùng “Tìm và tải ảnh Sentinel-2” (mục 12c).',
+        'Vùng biến động nghi vấn của luồng tự động được phát hiện ở 20 m (trước đây 100 m): chỉ số NDVI/NBR và chênh lệch tính trên Google Earth Engine từ ảnh Sentinel-2 gốc; khi chạy tay chọn được 20/30/60 m hoặc 100 m (chuỗi ảnh tháng đã tải) ở ô “Độ phân giải phân tích biến động”. Kỳ nào GEE không tính được, hệ thống tự dùng chuỗi 100 m và ghi rõ trong nhật ký. Vì độ phân giải mịn hơn, số vùng nghi vấn nhiều hơn và nhỏ hơn (từ 0,5 ha), mã vùng của các kỳ cũ thay đổi sau lần chạy đầu ở 20 m. “Độ phân giải lớp hiển thị” 10/20 m áp dụng cho lớp ảnh xem trên Bản đồ. Cần ảnh gốc 10–60 m theo khoảng ngày, xã, vùng khoanh: dùng “Tìm và tải ảnh Sentinel-2” (mục 12c).',
         'Mục “Kết quả lưu ở đâu, xem ở đâu” dưới tên tác vụ liệt kê nơi lưu: ảnh tổ hợp tháng ở data/collected/monitoring-series (xem ở Ảnh vệ tinh, So sánh ảnh); vùng nghi vấn ở data/processed, data/web và PostGIS (xem ở “Kết quả chờ công bố”, sau khi công bố hiện ở Cảnh báo cháy & biến động và Bản đồ); ô ảnh lớp Sentinel-2 tháng mới nhất ở public/tiles/s2-latest; NDVI/NDMI ở public/generated/overlays.',
+        'Tác vụ hằng tháng cũng dựng ảnh Sentinel-2 màu tự nhiên, giả màu và NDVI theo mùa cho mọi năm đã đủ ảnh tháng (bước build_seasonal_layers.py) – mùa chưa kết thúc thì chưa dựng. Lớp ảnh Sentinel-2 tháng mới nhất 10 m không dùng trung vị của mọi cảnh (làm nhoè chi tiết) mà ghép từ cảnh rõ nhất tại từng điểm, lọc mây bằng SCL và Cloud Score+, rồi hiệu chỉnh màu tự động (trừ nền khí quyển theo từng kênh) để không bị lớp mờ trắng; ranh ghép giữa các ngày chụp có thể hơi lệch màu.',
         'Tác vụ hằng tháng còn tự: tải lớp phủ Google Dynamic World năm hiện tại (tạm tính) và năm mới, tính lại tab “Lớp phủ qua các năm”; tự nâng lên phiên bản Hansen GFC mới khi được phát hành (năm mất tán cây, cửa sổ huấn luyện và giai đoạn dự báo tự dịch theo). Tác vụ hằng ngày tải thêm chuỗi điểm nóng/vùng cháy lịch sử và nhiệt độ bề mặt MODIS.',
         '“Dựng lại lớp ảnh bản đồ…” – chỉ chạy tay khi dữ liệu nền thay đổi.',
-        'Khung “Phân tích biến động rừng”: (1) Tự động theo lịch – chọn “Chờ duyệt trước khi công bố” hoặc “Tự công bố”; khi có kết quả mới chờ duyệt, bấm “Công bố kết quả mới”. (2) Chạy thủ công – chỉ chọn từ tháng … đến tháng (từ 01/2025, tối đa 12 tháng) → “Chạy phân tích”.',
-        'Bảng “Các kỳ phân tích theo yêu cầu”: mỗi lần bấm “Chạy phân tích” ở khung (2) tạo một kỳ mã PT-xxxx (yêu cầu đến từ cán bộ có quyền chạy tác vụ, thường khi cần kiểm tra một khoảng thời gian cụ thể: sau mùa khô, sau tin báo phá rừng, trước đợt kiểm tra). Các kỳ xếp hàng chạy lần lượt: Chờ chạy → Đang chạy → Hoàn thành/Lỗi; bấm “Xem” để xem bản đồ ΔNDVI, danh sách vùng nghi vấn, ngưỡng đã dùng và nhật ký; “Công bố ra bản đồ” (người có quyền duyệt cảnh báo) để đưa lên bản đồ công khai, trang Biến động, MobileGIS; thu hồi công bố trước khi xoá.',
+        'Khung A “Tự động theo lịch – chế độ công bố”: chọn “Chờ duyệt trước khi công bố” hoặc “Tự công bố sau mỗi lần chạy” rồi “Lưu chế độ”; khung hiện lần phân tích mới nhất, các kỳ và bản đang công bố. Khi có kết quả mới chờ duyệt, công bố ở mục (1) đầu trang. Khung B “Theo yêu cầu – biến động từ ảnh Sentinel-2”: chọn khoảng tháng bất kỳ đã kết thúc (từ 01/2020, tối đa 12 tháng), ĐỘ PHÂN GIẢI 10/20/30/60 m (mặc định 20 m; 10 m chỉ chạy theo từng xã), ĐỘ PHỦ MÂY tối đa của cảnh (mặc định 70 %) và PHẠM VI (toàn vùng hoặc một xã) → “Chạy phân tích”. Chỉ số và chênh lệch được tính trên Google Earth Engine từ ảnh Sentinel-2 gốc, máy chủ chỉ tải kết quả (20 m toàn vùng khoảng 5–15 phút). Vùng tối thiểu: 10 m ≥ 0,3 ha, 20 m ≥ 0,5 ha, 30 m ≥ 1 ha, 60 m ≥ 1,5 ha; mặt nạ rừng (Hansen) ở 100 m. Khung C “Theo yêu cầu – mất tán cây (Hansen 30 m)”: chọn khoảng năm và diện tích vùng liền khối tối thiểu.',
+        'Bảng “Các kỳ đã chạy theo yêu cầu (B, C)”: mỗi lần bấm “Chạy phân tích” tạo một kỳ mã PT-xxxx (thường chạy khi cần kiểm tra một khoảng thời gian hoặc một xã cụ thể: sau mùa khô, sau tin báo phá rừng, trước đợt kiểm tra). Các kỳ xếp hàng chạy lần lượt: Chờ chạy → Đang chạy → Hoàn thành/Lỗi. Bấm “Xem” để mở trang kết quả (bản đồ ΔNDVI, danh sách vùng, độ phân giải, phạm vi, ngưỡng đã dùng), tải GeoJSON, công bố, thu hồi hoặc xoá kỳ.',
         'Kỳ đối chứng (cùng các tháng của 1–2 năm trước) và ngưỡng phát hiện do hệ thống tự xác định theo dữ liệu từng kỳ – người dùng không cần nhập; giá trị đã dùng hiện ở trang kết quả. Kết quả chỉ ra bản đồ công khai khi người có quyền bấm “Công bố ra bản đồ”.',
         'Điểm nóng NASA FIRMS là dịch vụ nền 30 phút/lần, có kiểm tra hạn mức khoá API trước khi tải.',
         'Đổi chu kỳ hoặc bật/tắt tự động ở cột “Tự động”, “Chu kỳ” rồi bấm “Lưu lịch”. “Chạy ngay” để chạy tức thì.',
-        'Bấm “Nhật ký” ở bảng Lịch sử chạy để xem log từng bước.',
+        'Bấm “Nhật ký” ở bảng Lịch sử chạy để xem log từng bước. Trạng thái “Bị ngắt – tự chạy lại” nghĩa là máy chủ khởi động lại (cập nhật phần mềm, mất điện) khi tác vụ đang chạy: không phải lỗi dữ liệu, không tính vào 3 lần thử lại, tác vụ tự chạy lại sau khi máy chủ lên 2 phút.',
       ],
       notes: [
         { type: 'tip', text: 'Chỉ một tác vụ chạy cùng lúc. Lỗi được tự thử lại sau 30 phút (tối đa 3 lần liên tiếp). Bước thu thập (*) lỗi mạng/hạn mức không làm dừng tác vụ: hệ thống tính tiếp bằng dữ liệu đã có và ghi cảnh báo.' },
         { type: 'warn', text: 'Kết quả tự động là dự báo; cảnh báo nguy cơ cháy chỉ thành cảnh báo chính thức sau khi được phê duyệt ở mục Cảnh báo.' },
       ],
+      extra: [['a-analysis-public', 'Mục “Sản phẩm đang hiển thị công khai”: thời gian dữ liệu, điều kiện hiển thị và trang công khai tương ứng']],
     },
     {
       id: 'canh-bao', title: '9. Cảnh báo cháy & biến động: xác minh, phê duyệt', icon: 'fire', img: 'a-alerts', caption: 'Thẻ Điểm nóng (FIRMS)',
@@ -325,6 +346,7 @@ const adminGuide = {
         'Thẻ “Kết quả xác minh”: người có thẩm quyền (cán bộ chuyên môn khác hoặc lãnh đạo) bấm Duyệt hoặc Trả lại. Duyệt “Có cháy rừng” chuyển điểm nóng sang “Xác nhận cháy”; không ai tự duyệt kết quả của mình.',
         'Thẻ “Khảo sát hiện trạng”: chấp thuận/từ chối khảo sát điểm – đường – vùng. Rừng khộp khảo sát mùa khô được hệ thống ghi chú “chưa đủ căn cứ kết luận mất rừng”.',
         'Thẻ “Xung đột đồng bộ”: các trường hợp dữ liệu trên máy chủ đã thay đổi khi cán bộ chỉnh sửa ngoại tuyến – không ghi đè âm thầm, cán bộ tự chọn cách xử lý trong ứng dụng.',
+        'Nhiệm vụ kiểm tra VÙNG KHOANH được giao từ trang Khoanh vùng (mục 12b), không giao ở đây: ứng dụng của cán bộ hiện ranh vùng trên bản đồ nhiệm vụ. Khi cán bộ nộp và khi kết quả được duyệt/trả lại ở thẻ “Khảo sát hiện trạng”, vùng khoanh tự hiện nhãn tương ứng để cán bộ chuyên môn kết luận.',
       ],
       notes: [{ type: 'tip', text: 'Ứng dụng có “Đăng nhập nhanh theo vai trò” ở môi trường thử nghiệm để kiểm tra toàn bộ luồng; tắt khi triển khai chính thức.' }],
     },
@@ -356,7 +378,7 @@ const adminGuide = {
     {
       id: 'tai-lieu', title: '12. Tài liệu', icon: 'file-earmark-pdf-fill', img: 'a-docs', caption: 'Quản lý tài liệu',
       intro: 'Tải lên văn bản, báo cáo PDF (≤ 40 MB) để công bố ở trang Tài liệu.',
-      steps: ['Chọn tệp PDF, nhập tên, danh mục, số hiệu, cơ quan ban hành, ngày ban hành → “Tải lên”.', '“Sửa” ở cột thao tác để cập nhật thông tin tài liệu đã tải lên; tìm kiếm, sắp xếp, chọn số dòng ngay trên bảng.', 'Bản đồ PDF đưa vào mục “Bản đồ PDF”, GeoTIFF/ảnh bản đồ đưa vào “Dữ liệu bản đồ” để có quy trình duyệt và xem trước.'],
+      steps: ['Chọn tệp PDF, nhập tên, danh mục, số hiệu, cơ quan ban hành, ngày ban hành → “Tải lên”.', '“Sửa” ở cột thao tác để cập nhật thông tin tài liệu đã tải lên; tìm kiếm, sắp xếp, chọn số dòng ngay trên bảng.', 'Bản đồ PDF đưa vào mục “Bản đồ PDF”, GeoTIFF/ảnh bản đồ đưa vào “Bản đồ ảnh (GeoTIFF)” để có quy trình duyệt và xem trước.'],
     },
     {
       id: 'lo-rung', title: '12a. Lô rừng: nhập bản đồ kiểm kê, quản lý từng lô, so sánh các kỳ', icon: 'layers-fill', img: null, caption: '',
@@ -372,11 +394,12 @@ const adminGuide = {
       notes: [{ type: 'warn', text: 'Số liệu công bố hằng năm (nạp ở “Số liệu rừng công bố”) là số pháp lý theo xã và KHÔNG tự đổi khi sửa lô. Đối chiếu chỉ để kiểm tra chênh lệch.' }],
     },
     {
-      id: 'khoanh-vung', title: '12b. Khoanh vùng nghi vấn, báo chủ rừng', icon: 'bounding-box', img: null, caption: '',
+      id: 'khoanh-vung', title: '12b. Khoanh vùng nghi vấn, báo chủ rừng', icon: 'bounding-box', img: 'a-zones', caption: 'Trang Khoanh vùng: các lớp chia nhóm, bản đồ vẽ vùng, nhập và xuất vùng',
       intro: 'Trình tự xử lý: Cảnh báo cháy & biến động (phát hiện tự động) hoặc Khoanh vùng nghi vấn (cán bộ tự khoanh trên ảnh) → Nhiệm vụ hiện trường (giao cán bộ xác minh) và/hoặc Báo chủ rừng → kết luận.',
       steps: [
+        'Thanh lớp trên bản đồ khoanh vùng chia 4 nhóm: Bản đồ nền · Ảnh để giải đoán (ảnh Sentinel-2 và NDVI tháng mới nhất) · Kết quả phân tích (biến động NDVI, vùng nghi vấn tự động, mất tán cây, dự báo nguy cơ mất rừng) · Lớp phủ tham khảo (năm trọn gần nhất và năm hiện tại). Chỉ có lớp MỚI NHẤT của từng loại vì mục đích là khoanh trên ảnh hiện tại; cần đối chiếu ảnh theo mùa, năm khác thì mở Bản đồ hoặc So sánh ảnh.',
         'Khoanh vùng: bật lớp ảnh cần xem (tên mỗi lớp ghi sẵn thời gian: “Ảnh Sentinel-2 tháng mm/yyyy (tổ hợp 01–31/mm/yyyy, 10 m)”, “NDVI tháng …”, “Vùng nghi vấn tự động – kỳ … so với cùng kỳ …”), bấm “Vẽ vùng”, nhấp các đỉnh, nhấp đúp để khép, nhập tên – loại rồi Lưu. Ô “Ảnh/nguồn dùng để khoanh” tự điền theo các lớp đang bật; chỉ sửa khi khoanh theo nguồn khác (ảnh bay chụp, tin báo). Có thể nhập vùng từ KML/Shapefile/GeoJSON. Vùng xuất được ra KML, Shapefile, GeoJSON, Excel theo hệ toạ độ chọn.',
-        'Giao kiểm tra: mở “Thao tác” của vùng → chọn cán bộ, hạn → nhiệm vụ xuất hiện trong MobileGIS của cán bộ.',
+        'Giao kiểm tra: mở “Thao tác” của vùng → chọn cán bộ, hạn → nhiệm vụ xuất hiện trong MobileGIS của cán bộ kèm RANH VÙNG vẽ trên bản đồ của nhiệm vụ. Khi cán bộ nộp kết quả và khi kết quả được duyệt/trả lại, cột Trạng thái của vùng hiện nhãn tương ứng (“Đã nộp kết quả hiện trường – chờ duyệt”, “Kết quả hiện trường đã duyệt – cần kết luận vùng”); sau đó cán bộ chuyên môn mở “Thao tác” để kết luận Đã xác nhận / Không có vi phạm (hệ thống không tự kết luận thay).',
         'Báo chủ rừng: bấm “Báo chủ rừng” ở dòng điểm nóng, vùng biến động hoặc vùng khoanh. Hệ thống xác định chủ rừng theo lớp bản đồ có trường chủ rừng (đặt ở Chủ rừng › Lớp bản đồ chủ rừng), nếu không có thì theo xã quản lý khai trong danh bạ.',
         'Thông báo có mã TB-… và một liên kết riêng: sao chép nội dung + liên kết gửi cho chủ rừng (điện thoại, Zalo, email), bấm “Đã báo trực tiếp” để ghi nhận. Chủ rừng mở liên kết (không cần tài khoản) để xem bản đồ, xác nhận đã nhận và phản hồi kết quả kiểm tra; chủ rừng có tài khoản liên kết còn nhận thông báo trên MobileGIS.',
         'Danh bạ chủ rừng: thêm/sửa/xoá chủ rừng (tên, loại, người liên hệ, điện thoại, xã quản lý, tên khác dùng trong bản đồ).',
@@ -400,7 +423,7 @@ const adminGuide = {
       steps: ['Vai trò nào được làm việc gì: xem bảng đầy đủ ở Hệ thống › “Quy chế vận hành” › Phụ lục I (lấy trực tiếp từ cấu hình phần mềm, mục 13b). Phạm vi xã phụ trách giới hạn thêm dữ liệu cán bộ được thao tác.', 'Nhập tên đăng nhập, họ tên, vai trò, phạm vi → “Tạo”; hệ thống sinh mật khẩu tạm hiển thị một lần.', '“Sửa” dưới tên người dùng để cập nhật họ tên, email, điện thoại; “Cấp lại mật khẩu” sinh mật khẩu tạm mới; “Khóa/Mở khóa” tài khoản.', 'Khoá tài khoản khi cán bộ chuyển công tác thay vì xoá, để giữ lịch sử thao tác. Tài khoản người dân tự đăng ký (web/ứng dụng) cũng hiện ở đây.'],
     },
     {
-      id: 'quy-che', title: '13b. Quy chế vận hành (dự thảo) và các phụ lục', icon: 'shield-lock-fill', img: null, caption: '',
+      id: 'quy-che', title: '13b. Quy chế vận hành (dự thảo) và các phụ lục', icon: 'shield-lock-fill', img: 'a-regulation', caption: 'Phụ lục I của Quy chế: bảng phân quyền theo vai trò',
       intro: 'Menu Hệ thống › “Quy chế vận hành” (địa chỉ /quan-tri/quy-che) hiển thị dự thảo Quy chế quản lý, vận hành, khai thác hệ thống. Văn bản gồm phần điều khoản (7 chương) và 3 phụ lục đặt ở CUỐI trang; mục lục bên trái và ô “Bố cục văn bản” ở đầu trang có nút nhảy thẳng tới từng phụ lục.',
       steps: [
         'Ai xem được: mọi tài khoản cán bộ (Quản trị, Lãnh đạo, Cán bộ chuyên môn) sau khi đăng nhập. Người dân và khách không xem được vì đây là dự thảo chưa ban hành.',
@@ -477,15 +500,24 @@ const mobileGuide = {
       steps: [
         'Ô tìm kiếm: gõ tên xã/phường hoặc toạ độ “14.35, 108.0” rồi chọn kết quả.',
         'Nút bên phải: Lớp dữ liệu, Bản đồ nền (vệ tinh, đường phố, địa hình, nền nhạt), Vị trí của tôi (hiện sai số GPS), Đo đạc (khoảng cách / diện tích), Toàn vùng.',
-        'Thanh dưới bật/tắt nhanh nhóm lớp: Hành chính, Rừng, Điểm cháy, Ảnh vệ tinh, Biến động.',
+        'Thanh dưới bật/tắt nhanh nhóm lớp: Hành chính, Rừng, Điểm cháy, Ảnh vệ tinh, Biến động; cán bộ và lãnh đạo có thêm nhóm Nhiệm vụ (điểm nhiệm vụ và ranh vùng khoanh cần kiểm tra).',
         'Bảng Lớp dữ liệu: tô màu xã theo cấp nguy cơ cháy hoặc tỷ lệ che phủ; lọc điểm nóng 24 giờ / 48 giờ / 7 ngày; chỉnh độ mờ, xem chú giải lớp ảnh.',
         'Chạm điểm/biểu tượng hoặc một xã để mở chi tiết.',
+        'Lớp “Biến động rừng nghi vấn”: trong bảng Lớp bản đồ, dưới công tắc lớp có các nút chọn KỲ PHÂN TÍCH (ví dụ 07–09/2026, kèm số vùng) – chọn một kỳ để chỉ hiện vùng của kỳ đó. Chỉ gồm các kỳ cán bộ đã công bố trên web.',
+        'Nhóm “LỚP DỮ LIỆU, LÔ RỪNG”: các lớp cán bộ nhập trên web (ranh khu bảo tồn, chòi canh, bản đồ lô rừng kiểm kê…). Lớp nhiều đối tượng (lô rừng) chỉ tải khi phóng to từ mức 12 và chỉ tải phần đang xem; chạm vào một lô để xem bảng thuộc tính (tiểu khu, khoảnh, lô, loại rừng, chủ rừng…).',
+        'Tên lớp ảnh ghi rõ thời gian của ảnh (ví dụ “Ảnh Sentinel-2 tháng 10/2026 (tổ hợp 01–31/10/2026, 10 m)”); lớp có ô ảnh xem được chi tiết tới mức phóng 14.',
       ],
       notes: [{ type: 'warn', text: 'Khi GPS sai số lớn (> 30 m) ứng dụng hiện cảnh báo; nên chọn vị trí trên bản đồ khi gửi dữ liệu.' }],
     },
     {
       id: 'chi-tiet', title: '5. Chi tiết đối tượng', icon: 'info-circle-fill',
-      intro: 'Thuộc tính, nguồn, thời gian, trạng thái xác minh; nút Chỉ đường (Google Maps), Xem khu vực, Chia sẻ, Gửi phản ánh tại vị trí; cán bộ có thêm nút “Xác minh tại hiện trường”.',
+      intro: 'Thuộc tính, nguồn, thời gian, trạng thái xác minh; nút Chỉ đường (vẽ đường ngay trong ứng dụng, có nút mở Google Maps), Xem khu vực, Chia sẻ, Gửi phản ánh tại vị trí; cán bộ có thêm nút “Xác minh tại hiện trường”.',
+      steps: [
+        'Mở chi tiết bằng cách chạm một điểm nóng, vùng biến động, phản ánh, một xã hoặc một đối tượng của lớp dữ liệu (lô rừng) trên bản đồ, hoặc chạm một dòng trong danh sách cảnh báo.',
+        'Vùng biến động: hiện kỳ phân tích (ví dụ 07–09/2026 so với cùng kỳ 2024–2025), diện tích, ΔNDVI/ΔNBR, trạng thái xác minh và căn cứ phát hiện.',
+        'Xã/phường: số liệu rừng theo quyết định công bố, cấp nguy cơ cháy, mất tán cây năm gần nhất và xác suất mất rừng của giai đoạn dự báo. Các năm ghi trên trang lấy từ dữ liệu máy chủ nên tự đổi khi có số liệu năm mới.',
+        'Đối tượng lớp dữ liệu (lô rừng, ranh khu bảo tồn…): bảng toàn bộ thuộc tính do cán bộ nhập (tiểu khu, khoảnh, lô, loại rừng, chủ rừng, diện tích…).',
+      ],
       phones: [P('m08-object', 'Chi tiết điểm nóng – nhãn “Chưa xác minh”')],
       notes: [{ type: 'warn', text: 'Ứng dụng luôn phân biệt kết quả phân tích tự động / chưa xác minh với thông tin đã được cán bộ xác minh và phê duyệt.' }],
     },
@@ -499,6 +531,11 @@ const mobileGuide = {
     {
       id: 'tai-nguyen', title: '7. Tài nguyên rừng và ảnh vệ tinh', icon: 'tree-fill',
       intro: 'Tài nguyên rừng: tổng quan, cơ cấu 3 loại rừng, diện tích theo xã (số liệu công bố mới nhất), lớp phủ Google Dynamic World năm đầu – năm gần nhất; thẻ Phân loại tách riêng rừng khộp; thẻ Biến động có mất tán cây hằng năm, dự báo nguy cơ mất rừng, biến động nghi vấn. Ảnh vệ tinh: sản phẩm Sentinel-2 đã xử lý, chỉ số NDVI/NDMI/NBR theo tháng, so sánh trước–sau.',
+      steps: [
+        'Thẻ Tổng quan, Phân loại: số liệu theo quyết định công bố mới nhất; lớp phủ Dynamic World của năm đầu, năm trọn gần nhất và năm hiện tại (tạm tính).',
+        'Thẻ Biến động: biểu đồ mất tán cây hằng năm và giai đoạn dự báo ghi đúng khoảng năm của dữ liệu; danh sách vùng nghi vấn có các nút chọn KỲ PHÂN TÍCH (mỗi nút ghi kỳ và số vùng), hiện 30 vùng lớn nhất của kỳ đang chọn – chạm một vùng để mở chi tiết, “Bản đồ” để xem tất cả.',
+        'Ảnh vệ tinh: ảnh Sentinel-2 tháng mới nhất (dòng đầu ghi tháng, khoảng ngày tổ hợp và độ phân giải), ảnh theo mùa và NDVI; biểu đồ NDVI theo tháng của xã.',
+      ],
       phones: [P('m12-forest', 'Tài nguyên rừng'), P('m13-imagery', 'Ảnh vệ tinh')],
       notes: [{ type: 'warn', text: 'Rừng khộp rụng lá mùa khô: NDVI thấp mùa khô không đồng nghĩa mất rừng.' }],
     },
@@ -531,6 +568,7 @@ const mobileGuide = {
         'Thông báo gồm: cảnh báo nguy cơ cháy đã phê duyệt và cháy rừng đã xác minh (gửi người dân, thiết bị theo dõi xã); cập nhật hồ sơ phản ánh của bạn; với cán bộ thêm phản ánh/tin báo cháy mới trong địa bàn, nhiệm vụ mới và kết quả duyệt xác minh. Không phát cảnh báo khẩn từ điểm nóng hay tin báo chưa xác minh.',
         'Cài đặt → Thông báo: “Thời gian thực” cho biết ứng dụng đang kết nối máy chủ (nhận ngay khi mở). Để nhận cả khi ứng dụng ở nền hoặc đã đóng: cho phép thông báo khi ứng dụng hỏi (Android 13+, iOS); dòng “Khi ứng dụng ở nền / đã đóng” hiện “Firebase Cloud Messaging – đã đăng ký”. Bấm “Bật / đăng ký lại” nếu chưa đăng ký, “Gửi thông báo thử” để kiểm tra.',
         'Đăng xuất: token bị thu hồi trên máy chủ, dữ liệu nghiệp vụ lưu tạm bị xoá; có tuỳ chọn đăng xuất mọi thiết bị.',
+        'Chủ rừng có tài khoản liên kết: khi kiểm lâm tạo thông báo (nghi cháy, nghi mất rừng trong diện tích quản lý), ứng dụng nhận thông báo “Kiểm lâm báo: …”. Chạm vào thông báo để mở trang xem vị trí trên bản đồ, xác nhận đã nhận và gửi phản hồi kết quả kiểm tra.',
       ],
     },
     {
@@ -551,6 +589,8 @@ const mobileGuide = {
         'Tab “Nhiệm vụ” → Cần làm / Đã nộp / Tất cả. Nhiệm vụ quá hạn hiện chữ đỏ.',
         'Mở nhiệm vụ: đọc hướng dẫn, xem bản đồ vị trí, “Chỉ đường” tới hiện trường.',
         'Bấm “Nhận nhiệm vụ”, tới nơi bấm “Bắt đầu thực hiện”, rồi “Nộp kết quả xác minh” hoặc “Nộp khảo sát hiện trạng”.',
+        'Nhiệm vụ kiểm tra VÙNG KHOANH (giao từ web › Khoanh vùng): trang chi tiết có thẻ “Vùng khoanh cần kiểm tra” (mã vùng, loại, diện tích, ảnh dùng để khoanh) và bản đồ vẽ RANH VÙNG màu vàng; lớp “Nhiệm vụ hiện trường” trên Bản đồ cũng vẽ ranh này. Nộp kết quả bằng “Nộp khảo sát hiện trạng”; khi kết quả được duyệt, vùng khoanh trên web hiện nhãn “Kết quả hiện trường đã duyệt – cần kết luận vùng” để cán bộ chuyên môn kết luận.',
+        'Cán bộ phụ trách nhiều xã: dòng “Địa bàn phụ trách” liệt kê tên các xã; danh sách gồm nhiệm vụ giao riêng và nhiệm vụ chưa giao thuộc bất kỳ xã nào trong địa bàn.',
       ],
     },
     {

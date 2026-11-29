@@ -9,7 +9,7 @@
    loss 2023-2024 from features at end-2022, then applied to features at end-2024 for horizon 2025-2026.
 Outputs: data/processed/forest-*.tif|csv, data/web/forest-change.json, data/web/change-candidates.geojson
 """
-import os,json,csv,datetime,importlib.util,collections
+import os,sys,json,csv,datetime,importlib.util,collections
 from pathlib import Path
 import numpy as np
 _r=Path(importlib.util.find_spec('rasterio').origin).parent
@@ -180,7 +180,31 @@ windows.sort(key=lambda w:(w['year'],w['months'][-1]),reverse=True)
 print(f"Ảnh Sentinel-2 có đến {latest[1]:02}/{latest[0]}; {len(windows)} kỳ so sánh: "+'; '.join(w['title'] for w in windows),flush=True)
 features_out=[];cand_summary=[];latest_dn=None
 from rasterio.transform import xy
+# Độ phân giải phát hiện vùng nghi vấn: CHANGE_RES = 10|20|30|60 → tính trên Google Earth Engine từ ảnh Sentinel-2 gốc
+# (scripts/change_core.py); 100 → chuỗi ảnh tháng 100 m đã tải (cách cũ). Kỳ nào GEE lỗi thì tự dùng cách 100 m cho kỳ đó.
+RES=int(os.environ.get('CHANGE_RES') or 20);CLOUD=float(os.environ.get('S2_CLOUD') or 70)
+if RES not in (10,20,30,60,100):RES=20
+if RES==10:RES=20;print('10 m toàn vùng quá lớn cho luồng tự động – dùng 20 m (10 m: chạy phân tích theo yêu cầu cho từng xã)',flush=True)
+T_dn=T100;RES_dn=100
+def gee_window(w):
+ sys.path.insert(0,str(Path(__file__).resolve().parent))
+ import change_core as C
+ G=C.gee_delta([(w['year'],m) for m in w['months']],[[(b,m) for m in w['months']] for b in w['base']],RES,aoi,cloud=CLOUD,log=lambda x:print('   '+x,flush=True))
+ st=C.standing_on(G['T'],G['crs'],G['dn'].shape)&G['inside'];valid=st&np.isfinite(G['dn'])
+ feats,th,area,_=C.detect(G['dn'],G['db'],G['persist'],valid,G['T'],G['crs'],RES,G['n_cur'],lambda r,c,k:f"CC-{w['year']}{w['code'][:2]}-{r:04d}{c:04d}"+(f"-{k}" if k else ''),
+  dict(window=w['title'],seasonal_leaf_fall_possible=w['dry'],baseline_years=w['base'],low_confidence=len(w['base'])<2))
+ for f in feats:f['properties']['evidence']=f"Sentinel-2 {RES} m (tính trên Google Earth Engine, cảnh mây ≤ {CLOUD:g} %), {w['label']}; ΔNDVI ≤ {th['dndvi']} và ΔNBR ≤ {th['dnbr']} (ngưỡng tự thích nghi) so với giá trị thấp hơn của cùng kỳ {', '.join(map(str,w['base']))}, lặp lại ≥ {th['persist']} tháng, vùng ≥ {th['min_ha']} ha; trong rừng Hansen còn đến {LY} (mặt nạ 100 m)"
+ return feats,th,area,np.where(st,G['dn'],np.nan),float(valid.sum())/max(1,float(st.sum())),G['T']
 for w in windows:
+ if RES!=100:
+  try:
+   feats,th,area,dnf,vf,Tg=gee_window(w)
+   features_out.extend(feats)
+   if latest_dn is None:latest_dn=(w,dnf,vf);T_dn=Tg;RES_dn=RES
+   cand_summary.append(dict(window=w['title'],months=w['months'],year=w['year'],season=w['label'],baseline_years=w['base'],low_confidence=len(w['base'])<2,thresholds=th,candidates=len(feats),area_ha=area,dry_season=w['dry'],valid_fraction=round(vf,3),resolution_m=RES))
+   print(f"  {w['title']} ({w['label']}), {RES} m: {len(feats)} vùng nghi vấn, {area:.0f} ha",flush=True);continue
+  except SystemExit as e:print(f"  ! {w['title']}: không tính được ở {RES} m ({e}) – dùng chuỗi ảnh 100 m",flush=True)
+  except Exception as e:print(f"  ! {w['title']}: không tính được ở {RES} m ({type(e).__name__}: {str(e)[:200]}) – dùng chuỗi ảnh 100 m",flush=True)
  n_cur,b_cur,m_cur=season(w['year'],w['months'])
  bases=[season(b,w['months'])[:2] for b in w['base']]
  bases=[x for x in bases if x[0] is not None]
@@ -216,9 +240,9 @@ if latest_dn is not None:
  from PIL import Image
  w,dnv,vf=latest_dn
  Wb,Sb,Eb,Nb=107.33,13.91,108.56,15.43
- X0,Y0,X1,Y1=transform_bounds('EPSG:4326','EPSG:3857',Wb,Sb,Eb,Nb);OH=1400;OW=int(round(OH*(X1-X0)/(Y1-Y0)));otr=from_bounds(X0,Y0,X1,Y1,OW,OH)
+ X0,Y0,X1,Y1=transform_bounds('EPSG:4326','EPSG:3857',Wb,Sb,Eb,Nb);OH=1400 if RES_dn>=100 else 2800;OW=int(round(OH*(X1-X0)/(Y1-Y0)));otr=from_bounds(X0,Y0,X1,Y1,OW,OH)
  dst=np.full((OH,OW),np.nan,dtype='float32')
- reproject(dnv.astype('float32'),dst,src_transform=T100,src_crs=CRS,dst_transform=otr,dst_crs='EPSG:3857',resampling=Resampling.nearest,src_nodata=np.nan,dst_nodata=np.nan)
+ reproject(dnv.astype('float32'),dst,src_transform=T_dn,src_crs=CRS,dst_transform=otr,dst_crs='EPSG:3857',resampling=Resampling.nearest,src_nodata=np.nan,dst_nodata=np.nan)
  stops=[(-0.3,(165,0,38)),(-0.15,(244,109,67)),(-0.05,(254,224,139)),(0.0,(247,247,247)),(0.05,(217,239,139)),(0.15,(102,189,99)),(0.3,(0,104,55))]
  xs=np.array([s_[0] for s_ in stops]);cs=np.array([s_[1] for s_ in stops],dtype='float32')
  v=np.clip(np.nan_to_num(dst,nan=0),-0.3,0.3)
@@ -230,10 +254,10 @@ if latest_dn is not None:
  ov=[o for o in ov if o['id']!='change-latest']
  mlabel=f"{w['months'][0]:02}" + (f"–{w['months'][-1]:02}" if len(w['months'])>1 else '')
  entry=dict(id='change-latest',url='/generated/overlays/change-latest.webp',title=f"Biến động NDVI {mlabel}/{w['year']} so với cùng kỳ {'–'.join(map(str,w['base']))}",
-  source='Copernicus Sentinel-2 SR (GEE), median tháng 100 m – phân tích Python',
+  source=f'Copernicus Sentinel-2 SR (GEE), median tháng {RES_dn} m – phân tích Python',
   meaning=f"Chênh lệch NDVI so với giá trị thấp hơn của cùng kỳ các năm trước, chỉ trong rừng còn đến {LY}. Đỏ = giảm (nghi vấn mất/suy giảm rừng, cần xác minh), xanh = tăng. {w['label'].capitalize()}" + ('; mùa khô: rừng khộp rụng lá có thể làm NDVI giảm' if w['dry'] else '') + '.',
   legend=[dict(value=-0.3,color='#a50026'),dict(value=-0.15,color='#f46d43'),dict(value=-0.05,color='#fee08b'),dict(value=0,color='#f7f7f7'),dict(value=0.05,color='#d9ef8b'),dict(value=0.15,color='#66bd63'),dict(value=0.3,color='#006837')],
-  resolution='100 m',coordinates=[[Wb,Nb],[Eb,Nb],[Eb,Sb],[Wb,Sb]],window=w['title'],valid_fraction=round(vf,3),group='change')
+  resolution=f'{RES_dn} m',coordinates=[[Wb,Nb],[Eb,Nb],[Eb,Sb],[Wb,Sb]],window=w['title'],valid_fraction=round(vf,3),group='change')
  idx=next((i for i,o in enumerate(ov) if o['id']=='s2-latest'),-1)
  ov.insert(idx+1 if idx>=0 else 0,entry)
  ovf.write_text(json.dumps(ov,ensure_ascii=False,indent=1),encoding='utf-8')

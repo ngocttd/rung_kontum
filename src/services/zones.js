@@ -75,10 +75,24 @@ async function assign(user, id, { assignee_id: assignee, due_at: due, instructio
   if (!z) throw new InputError('Không tìm thấy vùng khoanh.');
   const field = require('./field');
   const a = await field.createAssignment(user, { kind: 'survey', title: `Kiểm tra hiện trường vùng khoanh ${z.code}: ${z.title}`.slice(0, 300),
-    instructions: [`${KINDS[z.kind]} – diện tích khoanh ${z.area_ha} ha${z.commune_name ? `, ${z.commune_name}` : ''}.`, z.note, instructions, `Tâm vùng: ${z.lat}, ${z.lon}. Ranh vùng khoanh xem trên web quản trị (Khoanh vùng › ${z.code}) hoặc tệp KML đính kèm nhiệm vụ.`].filter(Boolean).join('\n'),
+    instructions: [`${KINDS[z.kind]} – diện tích khoanh ${z.area_ha} ha${z.commune_name ? `, ${z.commune_name}` : ''}.`, z.note, instructions, `Tâm vùng: ${z.lat}, ${z.lon}. Ranh vùng khoanh hiển thị trên bản đồ của nhiệm vụ trong MobileGIS.`].filter(Boolean).join('\n'),
     assignee_id: assignee || null, due_at: due || null, lat: z.lat, lon: z.lon, scope_id: z.commune_code || null });
   store.update('zones', id, { status: 'assigned', assignment_id: a.id, assignment_code: a.code, history: [...(z.history || []), { at: store.now(), by: user.username, status: 'assigned', note: `Giao nhiệm vụ ${a.code}` }] });
   return a;
 }
 
-module.exports = { KINDS, STATUS, InputError, create, update, remove, list, feature, collection, assign, areaHa, centroid };
+// Vùng khoanh gắn với một nhiệm vụ (để MobileGIS vẽ ranh vùng cho cán bộ đi kiểm tra)
+function forAssignment(assignmentId) {
+  const z = store.find('zones', (x) => x.assignment_id === assignmentId);
+  return z ? { id: z.id, code: z.code, title: z.title, kind: z.kind, kind_label: KINDS[z.kind], status: z.status, status_label: (STATUS[z.status] || [])[1], area_ha: z.area_ha, commune_name: z.commune_name || null, note: z.note || null, source_image: z.source_image || null, geometry: z.geometry } : null;
+}
+// Kết quả hiện trường của nhiệm vụ (đã nộp / đã duyệt / trả lại) ghi vào vùng khoanh để người khoanh biết cần kết luận;
+// KHÔNG tự kết luận có vi phạm hay không – khảo sát không có trường kết luận vi phạm, cán bộ chuyên môn chọn trên web.
+const FIELD_RESULT = { submitted: 'Đã nộp kết quả hiện trường – chờ duyệt', approved: 'Kết quả hiện trường đã duyệt – cần kết luận vùng', returned: 'Kết quả hiện trường bị trả lại – đang làm lại' };
+function fieldEvent(assignmentId, status, by) {
+  const z = store.find('zones', (x) => x.assignment_id === assignmentId);
+  if (!z || !FIELD_RESULT[status] || ['verified', 'rejected', 'closed'].includes(z.status)) return;
+  store.update('zones', z.id, { field_result: { status, at: store.now(), by }, history: [...(z.history || []), { at: store.now(), by, status: z.status, note: FIELD_RESULT[status] }] });
+}
+
+module.exports = { KINDS, STATUS, FIELD_RESULT, InputError, create, update, remove, list, feature, collection, assign, forAssignment, fieldEvent, areaHa, centroid };

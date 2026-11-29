@@ -2,7 +2,8 @@
 <% const st = { running: ['b-orange', 'Đang chạy'], succeeded: ['b-green', 'Hoàn thành'], failed: ['b-red', 'Lỗi'] }; const fv = fcg ? fcg.forecast.validation : null; const vd = fd ? fd.validation : null; %>
 <% const per = (h) => h >= 2160 ? 'quý' : h >= 720 ? 'tháng' : h >= 168 ? (h / 168) + ' tuần' : h >= 24 ? (h / 24) + ' ngày' : h + ' giờ'; const rel = (t) => { if (!t) return '—'; const m = Math.round((new Date(t) - Date.now()) / 60e3); return m <= 0 ? 'đến hạn' : m < 60 ? `sau ${m} phút` : m < 2880 ? `sau ${Math.round(m / 60)} giờ` : `sau ${Math.round(m / 1440)} ngày`; }; %>
 <% const pend = runs.filter(r => !r.published && r.status === 'succeeded' && r.summary); const hy = fcg && fcg.history ? Object.keys(fcg.history.aoi_annual_loss_ha).map(Number).sort((a, b) => a - b) : []; %>
-<div class="adm-tabs"><a href="#cho-cong-bo">1. Kết quả chờ công bố (<%= pend.length + (autoPending ? 1 : 0) %>)</a><a href="#bien-dong">2. Chạy phân tích theo yêu cầu</a><a href="#lich">3. Lịch chạy tự động</a><a href="#lich-su">4. Lịch sử chạy</a></div>
+<div class="adm-tabs"><a href="#cho-cong-bo">1. Kết quả chờ công bố (<%= pend.length + (autoPending ? 1 : 0) %>)</a><a href="#bien-dong">2. Phân tích biến động rừng</a><a href="#lich">3. Lịch chạy tự động</a><a href="#cong-khai">4. Đang hiển thị công khai</a><a href="#lich-su">5. Lịch sử chạy</a></div>
+<div class="note info" style="margin-bottom:14px"><b>Trình tự làm việc:</b> máy chủ tự cập nhật dữ liệu theo lịch (mục 3) hoặc cán bộ chạy phân tích theo yêu cầu (mục 2) → kết quả nằm ở “Chờ công bố” (mục 1) → người có quyền công bố → kết quả hiện ở trang công khai (mục 4 liệt kê từng sản phẩm đang hiện ở đâu, dữ liệu của thời gian nào) → cán bộ xác minh từng vùng ở <a href="/quan-tri/canh-bao?tab=bien-dong">Cảnh báo cháy &amp; biến động</a>.</div>
 <section class="card" id="cho-cong-bo" style="margin-bottom:16px">
   <div class="card-h"><h2><%- ic('check-circle-fill') %> Kết quả chờ công bố</h2></div>
   <div class="card-b">
@@ -18,16 +19,16 @@
   </div>
 </section>
 <section class="card" id="bien-dong" style="margin-bottom:16px">
-  <div class="card-h"><h2><%- ic('graph-up-arrow') %> Chạy phân tích theo yêu cầu</h2></div>
+  <div class="card-h"><h2><%- ic('graph-up-arrow') %> Phân tích biến động rừng</h2></div>
   <div class="card-b">
-    <p class="src" style="margin-bottom:10px">Thuật toán chung cho cả hai cơ chế: ảnh Sentinel-2 median tháng 100 m (lọc mây) của kỳ phân tích so với kỳ đối chứng; ô nghi vấn khi NDVI giảm vượt ngưỡng, NBR giảm vượt ngưỡng, lặp lại đủ số tháng, nằm trong rừng còn đến <%= D.hansenLast %> (Hansen); gộp vùng đạt diện tích tối thiểu. Kết quả là <b>nghi vấn – chưa xác minh</b>, chỉ hiện ra bản đồ công khai khi được công bố. Ảnh có sẵn: <%= monthsAvail.length ? monthsAvail[0].slice(5) + '/' + monthsAvail[0].slice(0, 4) + ' – ' + monthsAvail[monthsAvail.length - 1].slice(5) + '/' + monthsAvail[monthsAvail.length - 1].slice(0, 4) + ' (' + monthsAvail.length + ' tháng)' : 'chưa có' %>.</p>
+    <p class="src" style="margin-bottom:10px">Có hai cách tạo kết quả: <b>A – tự động theo lịch</b> (hằng tháng, toàn vùng, các kỳ theo mùa) và <b>B, C – chạy theo yêu cầu</b> (cán bộ tự chọn kỳ, độ phân giải, phạm vi). Thuật toán chung: ảnh Sentinel-2 median tháng (lọc mây) của kỳ phân tích so với kỳ đối chứng – cả hai tính ở độ phân giải gốc của Sentinel-2 trên Google Earth Engine (mặc định 20 m; theo yêu cầu chọn được 10–60 m), không còn dùng lưới 100 m trừ khi GEE lỗi; ô nghi vấn khi NDVI giảm vượt ngưỡng, NBR giảm vượt ngưỡng, lặp lại đủ số tháng, nằm trong rừng còn đến <%= D.hansenLast %> (Hansen); gộp vùng đạt diện tích tối thiểu. Kết quả là <b>nghi vấn – chưa xác minh</b>, chỉ hiện ra bản đồ công khai khi được công bố.</p>
     <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">
       <!-- tự động -->
       <div class="card" style="box-shadow:none;border:1px solid var(--line)">
-        <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('calendar3') %> 1. Tự động theo lịch</h3>
+        <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('calendar3') %> A. Tự động theo lịch – chế độ công bố</h3>
           <span class="badge <%= autoState.mode === 'auto' ? 'b-green' : 'b-blue' %>" style="margin-left:auto"><%= autoState.mode === 'auto' ? 'Tự công bố' : 'Chờ duyệt' %></span></div>
         <div class="card-b">
-          <p class="src">Tác vụ “Ảnh Sentinel-2 tháng mới → phân tích biến động” (bảng lịch ở trên) tự tải ảnh và phân tích các kỳ theo mùa (01–04, 05–06, 07–09, 10–12) có ≥ 2 tháng ảnh trong 12 tháng gần nhất, so với cùng kỳ 1–2 năm trước.</p>
+          <p class="src">Tác vụ “Ảnh Sentinel-2 tháng mới → phân tích biến động” (mục 3 – Lịch chạy tự động) tự tải ảnh và phân tích các kỳ theo mùa (01–04, 05–06, 07–09, 10–12) có ≥ 2 tháng ảnh trong 12 tháng gần nhất, so với cùng kỳ 1–2 năm trước.</p>
           <table class="kv" style="margin:8px 0">
             <tr><td>Lần phân tích mới nhất</td><td><%= autoDraft.generated_at ? fmt.dateTime(autoDraft.generated_at) : '—' %> <% if (autoPending) { %><span class="badge b-orange">chưa công bố</span><% } else if (autoDraft.generated_at) { %><span class="badge b-green">đã công bố</span><% } %></td></tr>
             <tr><td>Các kỳ</td><td><%= (autoDraft.windows || []).map(w => w.window.split(' ')[0].replace(/^(\d{4})-(\d{2})\.\.(\d{2})$/, '$2–$3/$1') + ': ' + w.candidates + ' vùng' + (w.low_confidence ? ' (đối chứng 1 năm)' : '')).join(' · ') || '—' %></td></tr>
@@ -37,23 +38,24 @@
           <form method="post" action="/quan-tri/phan-tich/tu-dong/che-do" class="inline-form" style="margin-bottom:8px"><input type="hidden" name="_csrf" value="<%= csrf %>">
             <select class="input" name="mode"><option value="review" <%= autoState.mode !== 'auto' ? 'selected' : '' %>>Chờ duyệt trước khi công bố</option><option value="auto" <%= autoState.mode === 'auto' ? 'selected' : '' %>>Tự công bố sau mỗi lần chạy</option></select>
             <button class="btn btn-outline btn-sm">Lưu chế độ</button></form>
-          <% if (autoPending) { %><form method="post" action="/quan-tri/phan-tich/tu-dong/cong-bo"><input type="hidden" name="_csrf" value="<%= csrf %>">
-            <input class="input" name="note" placeholder="Ghi chú công bố (tuỳ chọn)" style="margin-bottom:6px">
-            <div style="display:flex;gap:8px"><a class="btn btn-outline btn-sm" href="/quan-tri/canh-bao?tab=bien-dong">Xem vùng nghi vấn mới</a><button class="btn btn-primary btn-sm"><%- ic('check-lg') %> Công bố kết quả mới</button></div></form><% } %>
+          <% if (autoPending) { %><div class="note" style="margin:0">Có kết quả mới chưa công bố – xem và công bố ở <a href="#cho-cong-bo"><b>mục 1. Kết quả chờ công bố</b></a>.</div><% } %>
           <% } %>
         </div>
       </div>
       <!-- thủ công -->
       <form class="card" style="box-shadow:none;border:1px solid var(--line)" method="post" action="/quan-tri/phan-tich/bien-dong">
-        <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('funnel-fill') %> 2. Phân tích biến động theo khoảng tháng (dùng ảnh đã tải, không tải ảnh mới)</h3></div>
+        <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('funnel-fill') %> B. Theo yêu cầu – biến động từ ảnh Sentinel-2</h3></div>
         <div class="card-b">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <% const f = form || {}; %>
           <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
-            <label class="field"><span>Kỳ phân tích – từ tháng *</span><input class="input" type="month" name="from" required min="2025-01" max="<%= monthsAvail[monthsAvail.length - 1] || '' %>" value="<%= f.from || '' %>"></label>
-            <label class="field"><span>đến tháng *</span><input class="input" type="month" name="to" required min="2025-01" max="<%= monthsAvail[monthsAvail.length - 1] || '' %>" value="<%= f.to || '' %>"></label>
+            <label class="field"><span>Kỳ phân tích – từ tháng *</span><input class="input" type="month" name="from" required min="<%= RUN.minMonth %>" max="<%= RUN.maxMonth %>" value="<%= f.from || '' %>"></label>
+            <label class="field"><span>đến tháng *</span><input class="input" type="month" name="to" required min="<%= RUN.minMonth %>" max="<%= RUN.maxMonth %>" value="<%= f.to || '' %>"></label>
+            <label class="field"><span>Độ phân giải</span><select class="input" name="resolution"><% RUN.resolutions.forEach(r => { %><option value="<%= r %>" <%= String(f.resolution || RUN.defaultResolution) === String(r) ? 'selected' : '' %>><%= r %> m<%= r === RUN.defaultResolution ? ' (mặc định)' : '' %><%= r === 10 ? ' – chỉ theo xã' : '' %></option><% }) %></select></label>
+            <label class="field"><span>Độ phủ mây tối đa của cảnh (%)</span><input class="input" type="number" name="cloud" min="5" max="100" step="5" value="<%= f.cloud || RUN.defaultCloud %>"></label>
+            <label class="field" style="grid-column:1 / -1"><span>Phạm vi</span><select class="input" name="commune"><option value="">Toàn vùng</option><% communes.forEach(c => { %><option value="<%= c.code %>" <%= String(f.commune || '') === String(c.code) ? 'selected' : '' %>><%= c.fullName %></option><% }) %></select></label>
           </div>
-          <p class="src" style="margin:-2px 0 8px">Chỉ chọn được các tháng đã có ảnh<%= monthsAvail.length ? ` (hiện có đến ${monthsAvail[monthsAvail.length - 1].slice(5)}/${monthsAvail[monthsAvail.length - 1].slice(0, 4)})` : '' %>; thiếu tháng hoặc muốn ảnh ít mây hơn thì tải lại ở “3. Lịch chạy tự động” › tác vụ ảnh Sentinel-2 › “Tuỳ chọn tải ảnh khi chạy tay”. Hệ thống tự xác định: <b>kỳ đối chứng</b> là cùng các tháng của 1–2 năm trước có ảnh; <b>ngưỡng phát hiện</b> tự thích nghi theo dữ liệu của kỳ (chặt hơn khi ảnh nhiều nhiễu do mây, mùa khô). Các giá trị đã dùng hiển thị ở trang kết quả.</p>
+          <p class="src" style="margin:-2px 0 8px">Chọn bất kỳ khoảng tháng đã kết thúc nào từ <%= RUN.minMonth.slice(5) %>/<%= RUN.minMonth.slice(0, 4) %> (tối đa 12 tháng) – <b>không phụ thuộc ảnh đã tải</b>: chỉ số NDVI/NBR và chênh lệch được tính trực tiếp trên Google Earth Engine từ ảnh Sentinel-2 gốc ở độ phân giải đã chọn, máy chủ chỉ tải kết quả về. Độ phủ mây thấp hơn cho ảnh sạch hơn nhưng dễ thiếu quan sát. 20 m toàn vùng mất khoảng 5–15 phút; 10 m chỉ chạy theo từng xã. Vùng tối thiểu: 10 m ≥ 0,3 ha · 20 m ≥ 0,5 ha · 30 m ≥ 1 ha · 60 m ≥ 1,5 ha. Hệ thống tự xác định: <b>kỳ đối chứng</b> là cùng các tháng của 1–2 năm trước có ảnh; <b>ngưỡng phát hiện</b> tự thích nghi theo dữ liệu của kỳ (chặt hơn khi ảnh nhiều nhiễu do mây, mùa khô). Các giá trị đã dùng hiển thị ở trang kết quả.</p>
           <label class="field"><span>Ghi chú</span><input class="input" name="note" value="<%= f.note || '' %>" placeholder="Mục đích phân tích, khu vực quan tâm…"></label>
           <% if (can('analysis.publish')) { %><label class="check"><input type="checkbox" name="publish_now"> Công bố ngay khi chạy xong</label><% } else { %><p class="src">Kết quả cần cán bộ chuyên môn/lãnh đạo duyệt trước khi công bố.</p><% } %>
           <button class="btn btn-primary" style="margin-top:8px" <%= !can('jobs.run') ? 'disabled' : '' %>><%- ic('arrow-repeat') %> Chạy phân tích</button>
@@ -62,7 +64,7 @@
     </div>
     <!-- mất tán cây Hansen -->
     <form class="card" style="box-shadow:none;border:1px solid var(--line);margin-top:14px" method="post" action="/quan-tri/phan-tich/bien-dong">
-      <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('tree-fill') %> 3. Mất tán cây (Hansen 30 m) – chọn khoảng năm</h3></div>
+      <div class="card-h"><h3 style="font-size:15px;margin:0"><%- ic('tree-fill') %> C. Theo yêu cầu – mất tán cây (Hansen 30 m) theo khoảng năm</h3></div>
       <div class="card-b">
         <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="type" value="treeloss">
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
@@ -76,7 +78,7 @@
       </div>
     </form>
     <!-- các kỳ đã chạy -->
-    <h3 style="font-size:15px;margin:16px 0 6px">Các kỳ phân tích theo yêu cầu</h3>
+    <h3 style="font-size:15px;margin:16px 0 6px">Các kỳ đã chạy theo yêu cầu (B, C)</h3>
     <% const rs = { queued: ['b-gray', 'Chờ chạy'], running: ['b-orange', 'Đang chạy'], succeeded: ['b-green', 'Hoàn thành'], failed: ['b-red', 'Lỗi'] }; %>
     <div class="table-wrap"><% if (!runs.length) { %><div class="empty-state">Chưa có kỳ phân tích nào.</div><% } else { %>
     <table class="tbl" data-page-size="10"><thead><tr><th>Mã</th><th>Kỳ phân tích</th><th>Người chạy</th><th>Trạng thái</th><th class="num">Vùng nghi vấn</th><th class="num">Diện tích (ha)</th><th>Công bố</th><th></th></tr></thead><tbody>
@@ -109,7 +111,7 @@
               </details><% } %></td>
             <td><label class="switch-l"><input type="checkbox" name="en_<%= k %>" <%= p.enabled ? 'checked' : '' %> <%= !can('jobs.run') ? 'disabled' : '' %>> Bật</label></td>
             <td><select name="every_<%= k %>" <%= !can('jobs.run') ? 'disabled' : '' %>><option value="0" <%= !p.every ? 'selected' : '' %>>Chỉ chạy tay</option><% (d.periods || periods.filter(h => h <= 720)).forEach(h => { %><option value="<%= h %>" <%= p.every === h ? 'selected' : '' %>>Mỗi <%= per(h) %></option><% }) %></select><% if (d.calendar) { %><div class="src">ngày <%= d.calendar.day %>, <%= String(d.calendar.hour).padStart(2, '0') %>:00<%= p.every >= 2160 ? ' tháng 1, 4, 7, 10' : ' hằng tháng' %></div><% } %></td>
-            <td><% if (l) { %><span class="badge <%= st[l.status][0] %>"><%= st[l.status][1] %></span> <%= fmt.dateTime(l.started_at) %><div class="src"><%= l.trigger === 'schedule' ? 'tự động' : (l.by || '') %><%= l.duration_s ? ' · ' + Math.round(l.duration_s / 60) + ' phút' : '' %><%= l.warnings && l.warnings.length ? ' · thu thập lỗi: ' + l.warnings.join(', ') : '' %></div><% if (p.fails) { %><div class="src" style="color:#c0392b">Lỗi liên tiếp <%= p.fails %> lần<%= p.fails <= 3 ? ' – tự thử lại sau 30 phút' : ' – chờ chu kỳ kế tiếp' %> · <a href="?job=<%= l.id %>#job-log">xem nhật ký lỗi</a></div><% } %><% } else { %>Chưa chạy<% } %></td>
+            <td><% if (l) { %><span class="badge <%= l.interrupted ? 'b-gray' : st[l.status][0] %>"><%= l.interrupted ? 'Bị ngắt – tự chạy lại' : st[l.status][1] %></span> <%= fmt.dateTime(l.started_at) %><div class="src"><%= l.trigger === 'schedule' ? 'tự động' : (l.by || '') %><%= l.duration_s ? ' · ' + Math.round(l.duration_s / 60) + ' phút' : '' %><%= l.warnings && l.warnings.length ? ' · thu thập lỗi: ' + l.warnings.join(', ') : '' %></div><% if (p.fails) { %><div class="src" style="color:#c0392b">Lỗi liên tiếp <%= p.fails %> lần<%= p.fails <= 3 ? ' – tự thử lại sau 30 phút' : ' – chờ chu kỳ kế tiếp' %> · <a href="?job=<%= l.id %>#job-log">xem nhật ký lỗi</a></div><% } %><% } else { %>Chưa chạy<% } %></td>
             <td><%= p.enabled ? (p.next ? fmt.dateTime(p.next) : 'đang chạy') : '—' %><div class="src"><%= p.enabled && p.next ? rel(p.next) : '' %></div></td>
             <td><button class="btn btn-outline btn-sm" formaction="/quan-tri/phan-tich/chay" name="key" value="<%= k %>" <%= running || !can('jobs.run') ? 'disabled' : '' %>><%- ic('arrow-repeat') %> Chạy ngay</button></td>
           </tr>
@@ -123,18 +125,20 @@
     </form>
   </div>
 </section>
-<div class="grid" style="grid-template-columns:minmax(0,1fr)">
-  <section class="card">
-    <div class="card-h"><h2><%- ic('check-circle-fill') %> Kết quả mô hình hiện hành</h2></div>
-    <div class="card-b">
-      <h3 style="font-size:14px">Dự báo nguy cơ mất rừng (Random Forest, 100 m)</h3>
-      <% if (fv) { %><table class="kv"><tr><td>AUC kiểm định <%= D.validationLabel %></td><td><b><%= fmt.num(fv.auc, 3) %></b></td></tr><tr><td>Brier hiệu chỉnh</td><td><%= fv.brier_calibrated %></td></tr><tr><td>Bắt được ở 10% nguy cơ cao nhất</td><td><%= fmt.num(fv.top10pct_capture * 100, 1) %>%</td></tr><tr><td>Tính lúc</td><td><%= fmt.dateTime(fcg.generated_at_utc) %></td></tr></table><% } %>
-      <h3 style="font-size:14px;margin-top:12px">Chỉ số nguy cơ cháy (Nesterov P, FWI)</h3>
-      <% if (vd) { %><table class="kv"><tr><td>AUC P / FWI</td><td><b><%= fmt.num(vd.auc_nesterov_p, 3) %></b> / <b><%= fmt.num(vd.auc_fwi, 3) %></b></td></tr><tr><td>Ngày-xã kiểm định</td><td><%= fmt.num(vd.commune_days) %> (<%= fmt.num(vd.commune_days_with_hotspot) %> có điểm nóng)</td></tr><tr><td>Tính lúc</td><td><%= fmt.dateTime(fd.generated_at_utc) %></td></tr></table><% } %>
-      <p class="src">Tham chiếu kiểm định là dữ liệu vệ tinh (Hansen, FIRMS), chưa phải hồ sơ đã xác minh. Kết quả xác minh nhập ở mục Cảnh báo sẽ là nhãn để hiệu chỉnh mô hình về sau.</p>
-    </div>
-  </section>
-</div>
+<section class="card" id="cong-khai" style="margin-bottom:16px">
+  <div class="card-h"><h2><%- ic('globe2') %> Sản phẩm đang hiển thị công khai</h2></div>
+  <div class="card-b">
+    <p class="src" style="margin:0 0 8px">Mỗi dòng là một sản phẩm do các tác vụ ở trang này tạo ra: dữ liệu của thời gian nào, có cần duyệt không và người dân xem ở đâu. Thời gian lấy trực tiếp từ dữ liệu.</p>
+    <div class="table-wrap"><table class="tbl" data-tools="off"><thead><tr><th style="width:24%">Sản phẩm</th><th style="width:22%">Dữ liệu của thời gian</th><th style="width:26%">Điều kiện hiển thị công khai</th><th>Xem ở trang công khai</th></tr></thead><tbody>
+      <% products.forEach(p => { %><tr><td><b><%= p.name %></b><div class="src"><%= p.job %></div></td><td><%= p.time || '—' %></td>
+        <td><% if (p.badge) { %><span class="badge <%= p.badge[0] %>"><%= p.badge[1] %></span> <% } %><span class="src"><%= p.rule %></span></td>
+        <td><% p.links.forEach((l, i) => { %><%= i ? ' · ' : '' %><a href="<%= l[0] %>" target="_blank"><%= l[1] %></a><% }) %></td></tr><% }) %>
+    </tbody></table></div>
+    <p class="src" style="margin-top:10px"><b>Độ tin cậy mô hình</b> (chi tiết và biểu đồ ở trang công khai tương ứng):
+      <% if (fv) { %>dự báo nguy cơ mất rừng – AUC kiểm định <%= D.validationLabel %> = <b><%= fmt.num(fv.auc, 3) %></b>, 10% ô nguy cơ cao nhất chứa <%= fmt.num(fv.top10pct_capture * 100, 0) %>% diện tích mất<% } %><% if (fv && vd) { %>; <% } %><% if (vd) { %>chỉ số nguy cơ cháy – AUC P / FWI = <b><%= fmt.num(vd.auc_nesterov_p, 3) %></b> / <b><%= fmt.num(vd.auc_fwi, 3) %></b> trên <%= fmt.num(vd.commune_days) %> ngày-xã<% } %>.
+      Tham chiếu kiểm định là dữ liệu vệ tinh (Hansen, FIRMS), chưa phải hồ sơ đã xác minh.</p>
+  </div>
+</section>
 <% if (job) { %>
 <section class="card" style="margin-top:16px"><div class="card-h"><h2><%- ic('hourglass-split') %> <%= job.title %></h2><span class="badge <%= st[job.status][0] %>" id="job-st"><%= st[job.status][1] %></span></div>
   <div class="card-b"><pre class="log-pre" id="job-log"><%= (job.log || []).join('\n') %></pre></div></section>
@@ -146,6 +150,6 @@
 <% } %>
 <section class="card" id="lich-su" style="margin-top:16px"><div class="card-h"><h2><%- ic('clock-history') %> Lịch sử chạy</h2></div>
   <div class="card-b table-wrap"><% if (!jobs.length) { %><div class="empty-state">Chưa có lần chạy nào.</div><% } else { %><table class="tbl" data-page-size="10"><thead><tr><th>Tác vụ</th><th>Người chạy</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    <% const pg = { items: jobs, offset: 0 }; pg.items.forEach(j => { %><tr><td><%= j.title %></td><td><%= j.by %></td><td><%= fmt.dateTime(j.started_at) %></td><td><%= j.finished_at ? fmt.dateTime(j.finished_at) : '—' %></td><td><span class="badge <%= st[j.status][0] %>"><%= st[j.status][1] %></span></td><td><a href="?job=<%= j.id %>">Nhật ký</a></td></tr><% }) %></tbody></table><% } %></div></section>
+    <% const pg = { items: jobs, offset: 0 }; pg.items.forEach(j => { %><tr><td><%= j.title %></td><td><%= j.by %></td><td><%= fmt.dateTime(j.started_at) %></td><td><%= j.finished_at ? fmt.dateTime(j.finished_at) : '—' %></td><td><span class="badge <%= j.interrupted ? 'b-gray' : st[j.status][0] %>" <%- j.interrupted ? 'title="Máy chủ khởi động lại khi tác vụ đang chạy – không phải lỗi dữ liệu; tác vụ tự chạy lại sau 2 phút"' : '' %>><%= j.interrupted ? 'Bị ngắt – tự chạy lại' : st[j.status][1] %></span></td><td><a href="?job=<%= j.id %>">Nhật ký</a></td></tr><% }) %></tbody></table><% } %></div></section>
 <%- include('_bottom') %>
 </body></html>

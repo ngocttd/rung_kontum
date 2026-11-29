@@ -10,15 +10,21 @@
       <label class="field" style="margin:0"><span>Hệ toạ độ</span><select class="input" name="he"><option value="wgs84">WGS84 – kinh độ, vĩ độ</option><option value="vn2000">VN-2000 (chọn kinh tuyến trục, múi)</option><option value="utm48">WGS84 / UTM múi 48N</option><option value="utm49">WGS84 / UTM múi 49N</option></select></label>
       <label class="field" style="margin:0" data-vn hidden><span>Kinh tuyến trục</span><select class="input" name="ktt"><% GEO.MERIDIANS.forEach(([v, l, z]) => { %><option value="<%= v %>" data-mui="<%= z %>"><%= l %></option><% }) %></select></label>
       <label class="field" style="margin:0" data-vn hidden><span>Múi chiếu</span><select class="input" name="mui"><option value="3">3°</option><option value="6">6°</option></select></label>
-      <label class="field" style="margin:0;flex:1;min-width:200px"><span>Tìm lớp</span><input class="input" id="dl-q" placeholder="Tên lớp, nhóm…"></label>
+      <div style="flex-basis:100%;display:flex;gap:10px;flex-wrap:wrap;align-items:end;border-top:1px solid var(--line);padding-top:10px">
+        <div class="seg" id="dl-type" role="tablist" aria-label="Kiểu dữ liệu"><button type="button" class="on" data-t="">Tất cả (<%= layers.length %>)</button><button type="button" data-t="vector">Vector (<%= vecN %>)</button><button type="button" data-t="raster">Ảnh GeoTIFF (<%= layers.length - vecN %>)</button></div>
+        <label class="field" style="margin:0;min-width:220px"><span>Nhóm dữ liệu</span><select class="input" id="dl-group"><option value="">Mọi nhóm (<%= Object.keys(groups).length %>)</option><% Object.entries(groups).forEach(([g, ls]) => { %><option value="<%= g %>"><%= g %> (<%= ls.length %>)</option><% }) %></select></label>
+        <label class="field" style="margin:0;flex:1;min-width:200px"><span>Tìm lớp</span><input class="input" id="dl-q" type="search" placeholder="Tên lớp, năm, nguồn… (vd: 2026, NDVI, lớp phủ)"></label>
+        <span class="src" id="dl-count" style="padding-bottom:8px"></span>
+        <button type="button" class="btn btn-outline btn-sm" id="dl-toggle" style="margin-bottom:2px">Mở tất cả nhóm</button>
+      </div>
       <span class="src" style="flex-basis:100%">KML luôn là WGS84. Lớp ảnh tải về dạng GeoTIFF; chọn WGS84 thì ảnh giữ lưới gốc (EPSG:3857). Dữ liệu ghi nguồn từng lớp – trích dẫn nguồn khi sử dụng; kết quả phân tích ảnh là thông tin tham khảo, chưa phải số liệu chính thức.</span>
     </form>
   </section>
   <% Object.entries(groups).forEach(([g, ls]) => { %>
-  <section class="card" style="margin-bottom:12px" data-dl-group>
-    <div class="card-h"><h2><%- ic('layers-fill') %> <%= g %></h2><span class="more muted" style="font-weight:400"><%= ls.length %> lớp</span></div>
+  <details class="card" style="margin-bottom:10px" data-dl-group="<%= g %>">
+    <summary class="card-h" style="cursor:pointer;list-style:none"><h2><%- ic('layers-fill') %> <%= g %></h2><span class="more muted" style="font-weight:400"><span data-dl-n><%= ls.length %></span> lớp · <%= ls.filter(l => l.type === 'vector').length %> vector, <%= ls.filter(l => l.type === 'raster').length %> ảnh <%- ic('chevron-down') %></span></summary>
     <div class="card-b table-wrap"><table class="tbl compact"><thead><tr><th>Lớp dữ liệu</th><th style="width:110px">Kiểu</th><th>Nguồn, mô tả</th><th style="width:210px"></th></tr></thead><tbody>
-      <% ls.forEach(l => { %><tr data-dl-row="<%= (l.title + ' ' + g).toLowerCase() %>" id="lop-<%= l.id %>">
+      <% ls.forEach(l => { %><tr data-dl-row="<%= (l.title + ' ' + g + ' ' + String(l.description || '').slice(0, 220)).toLowerCase() %>" data-dl-type="<%= l.type %>" id="lop-<%= l.id %>">
         <td><b><%= l.title %></b><% if (l.resolution) { %><div class="src"><%= l.resolution %></div><% } %></td>
         <td><span class="badge <%= l.type === 'raster' ? 'b-purple' : 'b-green' %>"><%= l.type === 'raster' ? 'Ảnh (raster)' : 'Vector' %></span></td>
         <td class="src"><%= String(l.description || '').slice(0, 220) %></td>
@@ -26,8 +32,9 @@
           <a class="btn btn-outline btn-sm" href="/ban-do?lop=<%= encodeURIComponent(l.id) %>" target="_blank" title="Xem trên bản đồ"><%- ic('map-fill') %></a></td>
       </tr><% }) %>
     </tbody></table></div>
-  </section>
+  </details>
   <% }) %>
+  <div class="empty-state" id="dl-empty" hidden>Không có lớp nào khớp bộ lọc – thử bỏ bớt từ khoá hoặc chọn “Tất cả”.</div>
   <p class="src">Tích hợp phần mềm khác: dùng API <a href="/api/v1/catalog" target="_blank">/api/v1/catalog</a> (mỗi lớp có trường <code>export</code>: <code>…/export?format=shp&amp;crs=VN2000:107.5:3</code>).</p>
 </main>
 <%- include('../partials/footer') %>
@@ -38,10 +45,23 @@
     document.querySelectorAll('[data-dl]').forEach((a) => { const p = new URLSearchParams({ he: f.he.value, ktt: f.ktt.value, mui: f.mui.value }); if (a.dataset.type === 'vector') p.set('dinh_dang', f.dinh_dang.value); else p.set('dinh_dang', 'tif'); a.href = `/tai-du-lieu/xuat/${encodeURIComponent(a.dataset.dl)}?${p}`; }); };
   f.addEventListener('change', upd); upd();
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-  document.getElementById('dl-q').addEventListener('input', (e) => { const q = norm(e.target.value);
-    document.querySelectorAll('[data-dl-row]').forEach((r) => { r.hidden = q && !norm(r.dataset.dlRow).includes(q); });
-    document.querySelectorAll('[data-dl-group]').forEach((g) => { g.hidden = ![...g.querySelectorAll('[data-dl-row]')].some((r) => !r.hidden); }); });
-  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.style.background = '#fff8e1'; }
+  // lọc theo kiểu (thẻ), nhóm và từ khoá cùng lúc; nhóm tự mở khi đang lọc
+  let type = ''; const total = document.querySelectorAll('[data-dl-row]').length;
+  const groupsEl = [...document.querySelectorAll('[data-dl-group]')]; const qEl = document.getElementById('dl-q'); const gEl = document.getElementById('dl-group'); const tg = document.getElementById('dl-toggle');
+  const apply = () => { const q = norm(qEl.value.trim()); const grp = gEl.value; let shown = 0; const filtering = Boolean(q || grp || type);
+    groupsEl.forEach((g) => { let n = 0;
+      g.querySelectorAll('[data-dl-row]').forEach((r) => { const ok = (!grp || g.dataset.dlGroup === grp) && (!type || r.dataset.dlType === type) && (!q || q.split(/\s+/).every((w) => norm(r.dataset.dlRow).includes(w))); r.hidden = !ok; if (ok) n += 1; });
+      g.hidden = n === 0; g.querySelector('[data-dl-n]').textContent = n; if (filtering) g.open = n > 0; shown += n; });
+    document.getElementById('dl-count').textContent = `Hiển thị ${shown}/${total} lớp`; document.getElementById('dl-empty').hidden = shown > 0;
+    tg.textContent = groupsEl.some((g) => !g.hidden && !g.open) ? 'Mở tất cả nhóm' : 'Thu gọn tất cả'; };
+  qEl.addEventListener('input', apply); gEl.addEventListener('change', apply);
+  document.querySelectorAll('#dl-type button').forEach((b) => b.addEventListener('click', () => { type = b.dataset.t; document.querySelectorAll('#dl-type button').forEach((x) => x.classList.toggle('on', x === b)); apply(); }));
+  tg.addEventListener('click', () => { const open = groupsEl.some((g) => !g.hidden && !g.open); groupsEl.forEach((g) => { g.open = open; }); apply(); });
+  groupsEl.forEach((g) => g.addEventListener('toggle', () => { tg.textContent = groupsEl.some((x) => !x.hidden && !x.open) ? 'Mở tất cả nhóm' : 'Thu gọn tất cả'; }));
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); const d = el && el.closest('details'); if (d) d.open = true; }
+  else if (groupsEl[0]) groupsEl[0].open = true;
+  apply();
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) { el.style.background = '#fff8e1'; el.scrollIntoView({ block: 'center' }); } }
 })();
 </script>
 <script>document.querySelectorAll('select[name=ktt]').forEach((k) => k.addEventListener('change', () => { const m = k.form && k.form.querySelector('[name=mui]'); const z = (k.selectedOptions[0] || {}).dataset.mui; if (m && z) { m.value = z; m.dispatchEvent(new Event('change', { bubbles: true })); } }));</script>

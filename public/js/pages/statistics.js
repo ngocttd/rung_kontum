@@ -6,17 +6,12 @@
   const lossChart = KT.chart('ch-loss', { type: 'line', data: { labels: ys, datasets: [{ label: 'Mất tán cây (ha)', data: ys.map((y) => P.loss[y]), borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,.12)', fill: true, tension: 0.3 }] },
     options: { plugins: { legend: { display: false } } } });
   const struct = KT.donut('ch-struct', ['Quy hoạch đặc dụng', 'Quy hoạch phòng hộ', 'Quy hoạch sản xuất'], [S.special_use_ha, S.protection_ha, S.production_ha], ['#006b38', '#75bb25', '#f8ce42']);
-  KT.hotspotChart('ch-hot', P.hot, { ticks: 12 });
   if (P.dangerMonthly) {
     const c = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     Object.entries(P.dangerMonthly).filter(([m]) => m.startsWith(String(P.dangerYear))).forEach(([, v]) => Object.entries(v).forEach(([k, n]) => { c[k] += n; }));
     const tot = Object.values(c).reduce((a, b) => a + b, 0);
     KT.donut('ch-cls', [1, 2, 3, 4, 5].map((k) => KT.LEVEL[k]), [1, 2, 3, 4, 5].map((k) => c[k]), [1, 2, 3, 4, 5].map((k) => KT.RISK[k]), ['Ngày-xã', KT.num(tot)]);
   }
-  const top = P.communes.filter((c) => c.risk).sort((a, b) => b.risk.expected_loss_ha - a.risk.expected_loss_ha).slice(0, 10);
-  KT.chart('ch-risk', { type: 'bar', data: { labels: top.map((c) => c.name.replace(/^(Xã|Phường) /, '')), datasets: [{ label: 'DT kỳ vọng mất (ha)', data: top.map((c) => c.risk.expected_loss_ha), backgroundColor: '#d94801', borderRadius: 3 }] },
-    options: { indexAxis: 'y', plugins: { legend: { display: false } } } });
-
   // scope filter updates KPI cards and structure donut
   const set = (k, t) => { const el = document.querySelector(`[data-k="${k}"]`); if (el) el.textContent = t; };
   let v = null;

@@ -3,6 +3,10 @@
   python analyze_change_custom.py <config.json> <out_dir>
 
 config: {
+  "resolution": 20,                                               10 | 20 | 30 | 60 m: tính trên Google Earth Engine ở độ phân giải này (xem change_core.py);
+                                                                  không có / 100: dùng chuỗi ảnh tháng 100 m đã tải (cách cũ)
+  "cloud": 70,                                                    độ phủ mây tối đa của cảnh (%) – chỉ dùng khi có resolution
+  "aoi": {"type": "province"} | {"type": "commune", "code": "…"}  phạm vi phân tích – chỉ dùng khi có resolution
   "period": {"from": "2026-01", "to": "2026-04"},                 kỳ cần phân tích (tháng, gồm cả hai đầu)
   "baseline": {"mode": "years", "years": [2024, 2025]}            so cùng các tháng của các năm đối chứng
            | {"mode": "period", "from": "2025-01", "to": "2025-04"}  hoặc một khoảng thời gian bất kỳ (trước – sau)
@@ -75,8 +79,63 @@ def composite(months):
         return dict(nd=np.nanmedian([g[0] for g in got], 0), nb=np.nanmedian([g[1] for g in got], 0), stack=np.array([g[0] for g in got]), T=got[0][2], crs=got[0][3], n=len(got))
 
 
+def write_overlay(out, dn_forest, T, CRS):
+    """Lớp ΔNDVI (EPSG:3857, khung toàn vùng) trong rừng còn đến năm cuối Hansen → overlay.png; trả toạ độ 4 góc."""
+    Wb, Sb, Eb, Nb = 107.33, 13.91, 108.56, 15.43
+    X0, Y0, X1, Y1 = transform_bounds('EPSG:4326', 'EPSG:3857', Wb, Sb, Eb, Nb); OH = 2400; OW = int(round(OH * (X1 - X0) / (Y1 - Y0))); otr = from_bounds(X0, Y0, X1, Y1, OW, OH)
+    dst = np.full((OH, OW), np.nan, dtype='float32')
+    reproject(dn_forest.astype('float32'), dst, src_transform=T, src_crs=CRS, dst_transform=otr, dst_crs='EPSG:3857', resampling=Resampling.nearest, src_nodata=np.nan, dst_nodata=np.nan)
+    stops = [(-0.3, (165, 0, 38)), (-0.15, (244, 109, 67)), (-0.05, (254, 224, 139)), (0, (247, 247, 247)), (0.05, (217, 239, 139)), (0.15, (102, 189, 99)), (0.3, (0, 104, 55))]
+    xs = np.array([s[0] for s in stops]); cs = np.array([s[1] for s in stops], dtype='float32'); v = np.clip(np.nan_to_num(dst, nan=0), -0.3, 0.3)
+    rgb = np.stack([np.interp(v, xs, cs[:, k]) for k in range(3)], -1).astype('uint8')
+    Image.fromarray(np.dstack([rgb, np.where(np.isfinite(dst), 220, 0).astype('uint8')])).save(out / 'overlay.png')
+    return [[Wb, Nb], [Eb, Nb], [Eb, Sb], [Wb, Sb]]
+
+
+def main_gee(cfg, out, res):
+    """Phân tích ở 10/20/30/60 m: chỉ số và chênh lệch tính trên Google Earth Engine, máy chủ tải kết quả về rồi khoanh vùng."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import change_core as C
+    import sentinel_export as S
+    if res not in C.RESOLUTIONS: raise ValueError('Độ phân giải phải là 10, 20, 30 hoặc 60 m')
+    cloud = float(cfg.get('cloud') or 70)
+    cur_m = months_between(cfg['period']['from'], cfg['period']['to'])
+    if not 1 <= len(cur_m) <= 12: raise ValueError('Kỳ phân tích phải từ 1 đến 12 tháng')
+    b = cfg.get('baseline') or {'mode': 'years', 'years': [cur_m[0][0] - 2, cur_m[0][0] - 1]}
+    if b['mode'] == 'period':
+        bases = [months_between(b['from'], b['to'])]; base_label = f"{b['from']}..{b['to']}"
+    else:
+        years = sorted({int(y) for y in b['years']})
+        if not years: raise ValueError('Chọn ít nhất một năm đối chứng')
+        bases = [[(ym[0] - (cur_m[0][0] - y), ym[1]) for ym in cur_m] for y in years]; base_label = 'cùng kỳ ' + ', '.join(map(str, years))
+    geom, aoi_name = S.aoi_geom(cfg.get('aoi'))
+    G = C.gee_delta(cur_m, bases, res, geom, cloud=cloud, log=lambda s: print(s, flush=True))
+    dn, db, T, CRS = G['dn'], G['db'], G['T'], G['crs']; avail = G['months_used']
+    standing = C.standing_on(T, CRS, dn.shape) & G['inside']
+    valid = standing & np.isfinite(dn)
+    dry = any(m in DRY for _, m in avail)
+    period_label = f"{avail[0][1]:02}/{avail[0][0]}" + (f"–{avail[-1][1]:02}/{avail[-1][0]}" if len(avail) > 1 else '')
+    title = f"{period_label} so với {base_label}"; low = G['n_base'] < 2 and b['mode'] == 'years'
+    prefix = cfg.get('id_prefix', 'CR')
+    feats, th, area, _ = C.detect(dn, db, G['persist'], valid, T, CRS, res, G['n_cur'], lambda r, c, k: f"{prefix}-{r:04d}{c:04d}" + (f"-{k}" if k else ''),
+                                  dict(window=title, seasonal_leaf_fall_possible=dry, low_confidence=low))
+    for f in feats:
+        f['properties']['evidence'] = (f"Phân tích theo yêu cầu: Sentinel-2 {res} m (tính trên Google Earth Engine, cảnh mây ≤ {cloud:g} %), kỳ {period_label} so với {base_label}; "
+                                       f"ΔNDVI ≤ {th['dndvi']}, ΔNBR ≤ {th['dnbr']}, lặp lại ≥ {th['persist']} tháng, vùng ≥ {th['min_ha']} ha, trong rừng Hansen còn đến năm mới nhất (mặt nạ 100 m)")
+    (out / 'candidates.geojson').write_text(json.dumps(dict(type='FeatureCollection', features=feats), ensure_ascii=False), encoding='utf-8')
+    coords = write_overlay(out, np.where(standing, dn, np.nan), T, CRS)
+    stand_n = max(1, int(standing.sum()))
+    summary = dict(window=title, period=[f'{y}-{m:02}' for y, m in avail], requested_months=len(cur_m), months_with_images=len(avail), baseline=b, baseline_label=base_label,
+                   baseline_composites=G['n_base'], thresholds=th, candidates=len(feats), area_ha=area, dry_season=dry, resolution_m=res, cloud_max=cloud, aoi=aoi_name,
+                   valid_fraction=round(float(valid.sum()) / stand_n, 3), low_confidence=low, overlay_coordinates=coords, finished_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+    (out / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(f"Kỳ {title} – {aoi_name}, {res} m: {len(avail)}/{len(cur_m)} tháng có ảnh; {len(feats)} vùng nghi vấn, {area:.1f} ha; phủ {summary['valid_fraction'] * 100:.0f}% diện tích rừng", flush=True)
+    print(json.dumps(dict(ok=True, **{k: summary[k] for k in ('window', 'candidates', 'area_ha', 'valid_fraction')}), ensure_ascii=False))
+
+
 def main(cfg_path, out_dir):
     cfg = json.loads(Path(cfg_path).read_text(encoding='utf-8')); out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    if cfg.get('resolution') and int(cfg['resolution']) != 100: return main_gee(cfg, out, int(cfg['resolution']))
     cur_m = months_between(cfg['period']['from'], cfg['period']['to'])
     if not 1 <= len(cur_m) <= 12: raise ValueError('Kỳ phân tích phải từ 1 đến 12 tháng')
     avail = [ym for ym in cur_m if (MS / f'sentinel-{ym[0]}-{ym[1]:02}-100m.tif').exists()]

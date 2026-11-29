@@ -5,8 +5,9 @@
   const risk = fcg.forecast.risk_by_commune;
   const highHa = Object.values(risk).filter(Boolean).reduce((a, r) => a + r.high_risk_ha, 0);
   const expHa = Object.values(risk).filter(Boolean).reduce((a, r) => a + r.expected_loss_ha, 0);
-  const wins = fcg.candidates.windows || []; const candN = wins.reduce((a, w) => a + w.candidates, 0); const candHa = wins.reduce((a, w) => a + w.area_ha, 0);
-  const lm = fcg.candidates.latest_month; const lmLabel = lm ? lm.slice(5) + '/' + lm.slice(0, 4) : '';
+  // số liệu tổng hợp lấy từ các vùng ĐÃ CÔNG BỐ (không lấy từ kết quả mới chạy chưa duyệt)
+  const wins = [...new Set(candidates.map(c => c.window))]; const candN = candidates.length; const candHa = candidates.reduce((a, c) => a + (c.area_ha || 0), 0);
+  const lm = publishedMonth; const lmLabel = lm ? lm.slice(5) + '/' + lm.slice(0, 4) : '';
   const ov = Object.fromEntries(overlays.map(o => [o.id, o]));
   const yr = (d) => String(d || '').slice(0, 4);
   const lbl = (t) => String(t || '').replace(/^.*?(\d{4})-(\d{4}).*$/, '$1–$2');

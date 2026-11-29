@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../features/map/object_page.dart';
 import 'app_update.dart';
@@ -12,6 +13,7 @@ import 'data.dart';
 ///  - screen=hotspot (id, lat, lon): trang chi tiết điểm nóng/điểm cháy;
 ///  - screen=report (code): hồ sơ phản ánh;
 ///  - screen=task (id | code): nhiệm vụ hiện trường;
+///  - screen=link (url): thông báo của kiểm lâm gửi chủ rừng – mở trang xem vị trí và phản hồi;
 ///  - screen=fire (commune): tab Cảnh báo; screen=notifications hoặc không rõ: danh sách Thông báo.
 Future<void> openNotificationLink(BuildContext context, WidgetRef ref, Map link, {bool fromList = false}) async {
   if (link['type'] == 'app_update') { await openUpdate(link); return; }
@@ -55,6 +57,19 @@ Future<void> openNotificationLink(BuildContext context, WidgetRef ref, Map link,
       return;
     case 'fire':
       router.go('/fire');
+      return;
+    case 'link':
+      final uri = Uri.tryParse('${link['url'] ?? ''}');
+      var opened = false;
+      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty) {
+        try {
+          opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        } catch (_) {/* không có trình duyệt */}
+      }
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chưa mở được liên kết của thông báo. Kiểm tra kết nối rồi thử lại.')));
+        if (!fromList) router.push('/notifications');
+      }
       return;
     default:
       if (link['code'] != null) {

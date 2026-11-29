@@ -567,7 +567,8 @@ button.pg { font: inherit; font-weight: 600; }
 
 /* ---------- P02 bản đồ WebGIS (theo prototype): bản đồ vừa màn hình, panel phải cuộn trong cùng chiều cao ---------- */
 .site-header.bg { background: linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(255,255,255,.96) 52%, rgba(255,255,255,.55) 100%), url(/assets/banners/p02-map-small.webp) center 62%/cover no-repeat; }
-.map-page { padding: 8px 8px 16px; --map-h: clamp(440px, calc(100vh - 330px), 680px); }
+/* bản đồ + hai panel cao hết màn hình (trừ thanh tiêu đề và dòng liên kết), chân trang nằm dưới màn hình đầu */
+.map-page { padding: 8px 8px 16px; --map-h: max(440px, calc(100vh - 152px)); }
 .map-layout { display: grid; gap: 8px; grid-template-columns: 300px minmax(0, 1fr) 400px; grid-template-rows: var(--map-h) auto; align-items: stretch; }
 .map-layout > .lt-panel { grid-row: 1 / span 2; contain: size; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .map-layout > .map-col { min-height: 0; }

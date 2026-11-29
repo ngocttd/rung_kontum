@@ -8,6 +8,14 @@ String fmtNum(num? v, [int digits = 0]) {
   return NumberFormat.decimalPatternDigits(locale: 'vi', decimalDigits: digits).format(v);
 }
 
+/// Kỳ phân tích biến động: "2026-07..09 so với cùng kỳ 2024–2025" → "07–09/2026 so với cùng kỳ 2024–2025".
+String fmtWindow(Object? w, {bool short = false}) {
+  final s = (w ?? '').toString();
+  final m = RegExp(r'^(\d{4})-(\d{2})\.\.(\d{2})(.*)$').firstMatch(s);
+  if (m == null) return s;
+  return '${m.group(2)}–${m.group(3)}/${m.group(1)}${short ? '' : m.group(4)}';
+}
+
 String fmtHa(num? v) => v == null ? '—' : '${fmtNum(v)} ha';
 
 DateTime? parseTime(Object? v) {

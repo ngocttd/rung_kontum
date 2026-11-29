@@ -20,6 +20,7 @@
         <tr><td>Công bố</td><td><%= run.published ? 'Đã công bố bởi ' + run.published_by + ' lúc ' + fmt.dateTime(run.published_at) : 'Chưa công bố' %></td></tr>
         <% } else { %>
         <tr><td>Kỳ phân tích</td><td><%= p.period ? p.period.from + ' → ' + p.period.to : '—' %><% if (s) { %><div class="src">tháng có ảnh: <%= s.period.join(', ') %></div><% } %></td></tr>
+        <tr><td>Độ phân giải, phạm vi</td><td><%= p.resolution ? p.resolution + ' m (tính trên Google Earth Engine từ ảnh Sentinel-2 gốc)' : '100 m (chuỗi ảnh tháng đã tải)' %> · <%= p.aoi_label || 'Toàn vùng' %><%= p.cloud ? ' · cảnh mây ≤ ' + p.cloud + ' %' : '' %></td></tr>
         <tr><td>Kỳ đối chứng</td><td><%= b.mode === 'period' ? b.from + ' → ' + b.to : 'cùng kỳ ' + (b.years || []).join(', ') %></td></tr>
         <% const tu = s && s.thresholds ? s.thresholds : null; %><tr><td>Ngưỡng (tự xác định)</td><td><%= tu ? 'ΔNDVI ≤ ' + tu.dndvi + ' · ΔNBR ≤ ' + tu.dnbr + ' · lặp lại ≥ ' + tu.persist + ' tháng · vùng ≥ ' + tu.min_ha + ' ha' : 'tính khi chạy' %><div class="src">Mức chặt hơn giữa ngưỡng chuẩn (−0,15 / −0,10) và trung vị − 3×MAD của rừng ổn định trong kỳ.</div></td></tr>
         <tr><td>Người chạy</td><td><%= run.created_by %> · <%= fmt.dateTime(run.created_at) %></td></tr>

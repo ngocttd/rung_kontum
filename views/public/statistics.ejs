@@ -75,9 +75,8 @@
       </div>
 
       <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) 230px">
-        <section class="card"><div class="card-h"><h2><%- ic('fire') %> Điểm nóng theo tháng <%= hFirst %>–<%= hY %></h2></div><div class="card-b"><div class="chart-box"><canvas id="ch-hot"></canvas></div><p class="src" style="margin:4px 0 0">Đỏ: lịch sử MODIS 1 km (GEE, tới <%= history ? fmt.ymd(history.last_date) : "—" %>); tím: FIRMS NRT 7 ngày gần nhất. Phát hiện nhiệt, chưa xác minh.</p></div></section>
         <section class="card"><div class="card-h"><h2><%- ic('exclamation-triangle-fill') %> Ngày-xã theo cấp nguy cơ cháy <%= dangerYear %></h2></div><div class="card-b"><div class="donut-wrap" style="grid-template-columns:1fr"><div class="chart-box" style="height:200px"><canvas id="ch-cls"></canvas></div></div><p class="src" style="margin:4px 0 0">Số ngày × xã đạt từng cấp (chỉ số P, tính lại từ ERA5-Land).</p></div></section>
-        <section class="card"><div class="card-h"><h2><%- ic('bar-chart-fill') %> Dự báo mất rừng <%= D.forecastLabel %> (10 xã cao nhất)</h2></div><div class="card-b"><div class="chart-box"><canvas id="ch-risk"></canvas></div><p class="src" style="margin:4px 0 0">Diện tích kỳ vọng (ha), mô hình AUC <%= fv ? fmt.num(fv.auc, 2) : '—' %>.</p></div></section>
+        <section class="card card-b src"><b>Biểu đồ chuyên đề toàn vùng:</b> <a href="/canh-bao-chay?tab=diem-nong">điểm nóng và diện tích cháy theo tháng</a> · <a href="/bien-dong-rung">dự báo nguy cơ mất rừng theo xã, lịch sử mất tán cây</a> · <a href="/tai-nguyen-rung?tab=lop-phu">lớp phủ qua các năm</a>. Trang này chỉ giữ số liệu thay đổi theo bộ lọc Năm – Phạm vi.</section>
         <section class="card"><div class="card-h"><h2><%- ic('download') %> Xuất báo cáo</h2></div>
           <div class="card-b grid" style="gap:8px">
             <button class="btn btn-primary btn-block" onclick="window.print()"><%- ic('file-earmark-pdf-fill') %> Xuất báo cáo PDF</button>
@@ -95,5 +94,5 @@
 <%- include('../partials/page-data', { pageData: {
   summary: s, loss: fcg ? fcg.history.aoi_annual_loss_ha : {}, hot: history ? (({ points, ...h }) => h)(history) : null, dangerMonthly, choro: topicChoro, hs: { y2025: hs2025, y2024: hs2024, y: hY, y0: hY0, first: hFirst }, loss5, dangerYear, lossFrom: D.hansenLast - 9,
   communes: communes.map(c => ({ code: c.code, name: c.fullName, o: c.official, loss5: c.loss ? c.loss.last5 : null, hot: history ? (history.byCommune[c.code] || 0) : null, risk: c.risk })) } }) %>
-<script src="/js/pages/statistics.js"></script>
+<script src="/js/pages/statistics.js?v=20261129-1"></script>
 </body></html>

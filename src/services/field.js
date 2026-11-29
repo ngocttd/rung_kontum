@@ -273,6 +273,7 @@ async function openAssignment(auth, id) {
   return {
     ...a,
     target,
+    zone: require('./zones').forAssignment(a.id), // ranh vùng khoanh cần kiểm tra (nếu nhiệm vụ sinh từ Khoanh vùng)
     verifications: ver.rows.map((v) => ({ ...v, verdict_label: (VERDICTS[v.alert_kind] || {})[v.verdict] })),
     surveys: surv.rows,
   };
@@ -412,11 +413,13 @@ async function reviewSurvey(user, id, decision, note) {
 async function markSubmitted(asg, by) {
   await db.query(`UPDATE mobile.field_assignments SET status = 'submitted', version = version + 1, updated_at = now(), history = history || $2::jsonb WHERE id = $1`,
     [asg.id, JSON.stringify([{ at: new Date().toISOString(), by, status: 'submitted' }])]);
+  require('./zones').fieldEvent(asg.id, 'submitted', by);
 }
 async function closeAssignment(id, decision, by) {
   const status = decision === 'approved' ? 'approved' : 'returned';
   await db.query(`UPDATE mobile.field_assignments SET status = $2, version = version + 1, updated_at = now(), history = history || $3::jsonb WHERE id = $1`,
     [id, status, JSON.stringify([{ at: new Date().toISOString(), by, status }])]);
+  require('./zones').fieldEvent(id, status, by); // nhiệm vụ kiểm tra vùng khoanh: báo lại cho vùng
 }
 
 async function createVerification(auth, b, clientUuid) {

@@ -40,6 +40,8 @@ class TaskDetailPage extends ConsumerWidget {
           final status = a['status'] as String;
           final pt = a['lat'] == null ? null : LatLng((a['lat'] as num).toDouble(), (a['lon'] as num).toDouble());
           final target = a['target'] as Map?;
+          final zone = a['zone'] as Map?;
+          final zoneRings = zone?['geometry'] is Map ? [for (final r in ringsOf(zone!['geometry'] as Map)) [for (final c in r) LatLng(c[1], c[0])]] : const <List<LatLng>>[];
           final vers = ((a['verifications'] as List?) ?? []).cast<Map>();
           final survs = ((a['surveys'] as List?) ?? []).cast<Map>();
           final mine = u != null && (a['assignee_id'] == u.id || a['assignee_id'] == null);
@@ -70,9 +72,12 @@ class TaskDetailPage extends ConsumerWidget {
                 child: SizedBox(
                   height: 180,
                   child: NetworkMap(
-                    options: MapOptions(initialCenter: pt, initialZoom: 14, interactionOptions: const InteractionOptions(flags: InteractiveFlag.none)),
+                    options: zoneRings.isNotEmpty && zoneRings.first.length >= 3
+                        ? MapOptions(initialCameraFit: CameraFit.coordinates(coordinates: zoneRings.first, padding: const EdgeInsets.all(28), maxZoom: 16), interactionOptions: const InteractionOptions(flags: InteractiveFlag.none))
+                        : MapOptions(initialCenter: pt, initialZoom: 14, interactionOptions: const InteractionOptions(flags: InteractiveFlag.none)),
                     children: [
                       MapTileLayer(urlTemplate: (((ref.read(sessionProvider).map['basemaps'] as List?) ?? []).cast<Map>().firstOrNull?['url'] ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png') as String),
+                      if (zoneRings.isNotEmpty) PolygonLayer(polygons: [for (final r in zoneRings.take(1)) Polygon(points: r, color: AppColors.yellow.withValues(alpha: .22), borderColor: AppColors.orange, borderStrokeWidth: 2.6)]),
                       MarkerLayer(markers: [Marker(point: pt, width: 34, height: 40, alignment: Alignment.topCenter, child: Image.asset('assets/markers/survey.png'))]),
                     ],
                   ),
@@ -84,6 +89,22 @@ class TaskDetailPage extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.map_outlined), label: const Text('Mở bản đồ'), onPressed: () => context.go('/map', extra: MapFocus(pt, zoom: 15, layer: 'tasks')))),
               ]),
+            ],
+            if (zone != null) ...[
+              const SizedBox(height: 10),
+              SectionCard(
+                title: 'Vùng khoanh cần kiểm tra',
+                child: Column(children: [
+                  KV('Mã vùng', zone['code']?.toString()),
+                  KV('Tên', zone['title']?.toString()),
+                  KV('Loại', zone['kind_label']?.toString()),
+                  KV('Diện tích khoanh', zone['area_ha'] == null ? null : '${fmtNum(zone['area_ha'] as num, 2)} ha'),
+                  KV('Ảnh/nguồn khoanh', zone['source_image']?.toString()),
+                  KV('Trạng thái vùng', zone['status_label']?.toString()),
+                  if (zone['note'] != null && zone['note'].toString().trim().isNotEmpty) KV('Ghi chú', zone['note'].toString()),
+                  const SourceNote('Ranh màu vàng trên bản đồ là vùng cán bộ khoanh trên ảnh vệ tinh – cần kiểm tra thực tế trong và quanh ranh này.'),
+                ]),
+              ),
             ],
             if (target != null) ...[
               const SizedBox(height: 10),
@@ -99,7 +120,7 @@ class TaskDetailPage extends ConsumerWidget {
                   if (a['kind'] == 'candidate') ...[
                     KV('Diện tích', fmtHa(target['area_ha'] as num?)),
                     KV('ΔNDVI / ΔNBR', '${target['mean_dndvi']} / ${target['mean_dnbr']}'),
-                    KV('Kỳ so sánh', target['window']?.toString()),
+                    KV('Kỳ phân tích', fmtWindow(target['window'])),
                     if (target['seasonal_leaf_fall_possible'] == true) const KV('Lưu ý', 'Có thể là rụng lá mùa khô – kiểm tra kỹ loại rừng'),
                   ],
                   if (a['kind'] == 'report') ...[

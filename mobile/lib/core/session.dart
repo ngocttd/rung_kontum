@@ -47,8 +47,16 @@ class SessionState {
   bool get demoLogin => AppConfig.demoLoginAllowed && ((bootstrap['features'] as Map?)?['demo_login'] == true);
   List<Map<String, dynamic>> get demoRoles => ((bootstrap['demo_roles'] as List?) ?? const []).cast<Map>().map((e) => e.cast<String, dynamic>()).toList();
 
+  /// Nhãn năm/kỳ của dữ liệu máy chủ đang dùng (năm hiện trạng rừng, chuỗi Hansen, giai đoạn dự báo…); rỗng với bản lưu cũ.
+  Map<String, dynamic> get dataContext => (bootstrap['data_context'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  /// Tên xã theo mã; địa bàn phụ trách có thể gồm nhiều mã cách nhau dấu phẩy.
   String communeName(String? code) {
     if (code == null) return '—';
+    if (code.contains(',')) {
+      final names = [for (final c in code.split(',')) if (c.trim().isNotEmpty) communeName(c.trim())];
+      return names.length <= 3 ? names.join(', ') : '${names.take(3).join(', ')} và ${names.length - 3} xã, phường khác';
+    }
     for (final c in communes) {
       if (c['code'] == code) return c['name'] as String;
     }
